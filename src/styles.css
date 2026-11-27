@@ -1,0 +1,48 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Source Sans 3", "Segoe UI", sans-serif;
+  --font-display: "Fraunces", "Source Serif 4", Georgia, serif;
+
+  --color-bg: #f6f4f1;
+  --color-surface: #fffcf8;
+  --color-ink: #1c1917;
+  --color-muted: #6b6560;
+  --color-line: #e4dfd8;
+  --color-primary: #1f4b3a;
+  --color-primary-fg: #f7f5f2;
+  --color-accent: #c2410c;
+  --color-sand: #efe6d6;
+  --color-danger: #9f1239;
+
+  --radius-sm: 0.5rem;
+  --radius-md: 0.75rem;
+  --radius-lg: 1.25rem;
+}
+
+@layer base {
+  html {
+    color: var(--color-ink);
+    background: var(--color-bg);
+  }
+  body {
+    font-family: var(--font-sans);
+    line-height: 1.5;
+    min-height: 100%;
+  }
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+  h1, h2, h3 {
+    font-family: var(--font-display);
+    letter-spacing: -0.02em;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

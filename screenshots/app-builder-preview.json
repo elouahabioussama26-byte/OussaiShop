@@ -1,0 +1,36 @@
+{
+  "url": "http://127.0.0.1:8080/",
+  "viewports": {
+    "desktop": {
+      "width": 1280,
+      "height": 800,
+      "status": 200,
+      "title": "OussaiShop",
+      "hasCanvas": false,
+      "bodyTextLen": 199,
+      "bodyTextHash": "5cc495ca1d55a2118c04cec6488722e27ff4866942bf14326d93766ee0fb22c3",
+      "bodyTextPrefix": "OussaiShop MARKETPLACE Le quotidien, choisi simplement. Sport, m",
+      "horizontalOverflow": false,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "screenshot": "/workspace/screenshots/app-builder-preview.png"
+    },
+    "mobile": {
+      "width": 390,
+      "height": 844,
+      "status": 200,
+      "title": "OussaiShop",
+      "hasCanvas": false,
+      "bodyTextLen": 235,
+      "bodyTextHash": "c2fe2b2bc357e36ca780e3c2d2e9a5083cd722cc45465e1ba761a8c9b566ac44",
+      "bodyTextPrefix": "OussaiShop Connexion Créer un compte MARKETPLACE Le quotidien, c",
+      "horizontalOverflow": false,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "screenshot": "/workspace/screenshots/app-builder-preview-mobile.png"
+    }
+  },
+  "brandWarnings": [],
+  "authWarnings": [],
+  "verdictFile": "/workspace/screenshots/app-builder-preview.json"
+}
