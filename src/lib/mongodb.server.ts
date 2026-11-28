@@ -88,11 +88,12 @@ async function prepareShopCollections(db: Db): Promise<void> {
       updateOne: {
         filter: { seedKey: item.seedKey },
         update: {
-          $set: { ...item, isActive: true, updatedAt: now },
+          $set: { ...item, updatedAt: now },
           $setOnInsert: {
             createdBy: "catalog-seed",
             views: 0,
             createdAt: now,
+            isActive: true,
           },
         },
         upsert: true,

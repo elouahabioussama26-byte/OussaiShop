@@ -1,11 +1,12 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Heart, Star } from "lucide-react";
+import { Heart, Star, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { ProductImage } from "@/components/product-image";
 import { ShopShell } from "@/components/shop-shell";
 import { euros } from "@/lib/money";
 import {
   getProduct,
+  deleteOwnReview,
   saveReview,
   setCartQty,
   toggleWishlist,
@@ -63,9 +64,33 @@ function ProductPage() {
     e.preventDefault();
     if (!product) return;
     setBusy(true);
-    await saveReview({ data: { productId: product.id, rating, comment } });
-    await load(false);
-    setBusy(false);
+    setError("");
+    try {
+      await saveReview({ data: { productId: product.id, rating, comment } });
+      await load(false);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Publication de l'avis impossible.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function removeOwnReview() {
+    if (!product) return;
+    if (!window.confirm("Supprimer votre avis pour ce produit ?")) return;
+
+    setBusy(true);
+    setError("");
+    try {
+      await deleteOwnReview({ data: { productId: product.id } });
+      setRating(5);
+      setComment("");
+      await load(false);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Suppression de l'avis impossible.");
+    } finally {
+      setBusy(false);
+    }
   }
 
   return (
@@ -148,12 +173,28 @@ function ProductPage() {
             <ul className="mt-6 space-y-3">
               {reviews.map((r) => (
                 <li key={r.id} className="rounded-md border border-line bg-surface p-3">
-                  <p className="text-sm font-medium">
-                    {r.displayName} {r.mine && <span className="text-muted">(vous)</span>}
-                    <span className="ml-2 text-star">{"★".repeat(r.rating)}</span>
-                  </p>
-                  {r.comment && <p className="mt-1 text-sm">{r.comment}</p>}
-                  <p className="mt-1 text-xs text-muted">{r.createdAt}</p>
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div>
+                      <p className="text-sm font-medium">
+                        {r.displayName} {r.mine && <span className="text-muted">(vous)</span>}
+                        <span className="ml-2 text-star">{"★".repeat(r.rating)}</span>
+                      </p>
+                      <p className="mt-1 text-xs text-muted">{r.createdAt}</p>
+                    </div>
+                    {r.mine && (
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => void removeOwnReview()}
+                        className="inline-flex min-h-9 items-center gap-1.5 rounded-md px-2 text-xs font-medium text-danger transition-colors hover:bg-danger/5 disabled:cursor-wait disabled:opacity-60"
+                        aria-label="Supprimer votre avis"
+                      >
+                        <Trash2 className="size-3.5" />
+                        Supprimer mon avis
+                      </button>
+                    )}
+                  </div>
+                  {r.comment && <p className="mt-2 text-sm">{r.comment}</p>}
                 </li>
               ))}
             </ul>

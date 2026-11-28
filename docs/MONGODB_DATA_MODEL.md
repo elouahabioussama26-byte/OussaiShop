@@ -196,6 +196,7 @@ Supported event types:
 | Remove from cart | cart_item_removed | { "previous_qty": 1, "quantity": 0 } |
 | First review | review_created | { "rating": 5, "comment": "..." } |
 | Update review | review_updated | { "rating": 4, "comment": "..." } |
+| Delete own review | review_deleted | {} |
 
 Every event receives a new event_id. Spark/Pig can use it as the deduplication key. Repeated product visits are intentionally captured as separate views; any analytical de-duplication policy belongs to the downstream processing layer.
 
@@ -244,7 +245,8 @@ The application has one pre-provisioned administrator account. Public registrati
 - The seeding command is idempotent for the configured administrator. It does not print or store the password in MongoDB; Better Auth stores the password credential using its normal password-hashing implementation.
 - Keep `.env` out of Git. Do not use a public/shared password: set a unique password and change it if it has been exposed.
 - All shop actions run through Better Auth session middleware. `user_id` comes from the verified server session, customers can modify only their own wishlist/cart/review, and product stock/input fields are validated on the server.
-- Admin product creation remains protected by the server-side role check.
+- Admin product creation and logical product deletion are protected by the server-side role check.
+- Customers can delete only their own review. The `review_deleted` event updates a timestamp-ordered MongoDB tombstone, so an older replay cannot restore a deleted review. Review lists and rating aggregates ignore deleted tombstones.
 - The old `ADMIN_BOOTSTRAP_TOKEN` / `admin_bootstrap` mechanism is no longer used; the seed script removes its old settings record after successful provisioning.
 - The local standalone MongoDB instance is used without multi-document transactions. The event log is the durable interaction record; the shop collections are query-friendly current-state projections.
 - HDFS, NiFi, Pig/Spark, Hive, MapReduce and Spark MLlib remain separate pipeline components; they are not run inside the e-commerce application.

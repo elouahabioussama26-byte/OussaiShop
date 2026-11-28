@@ -15,7 +15,8 @@ export type InteractionEventType =
   | "cart_item_quantity_changed"
   | "cart_item_removed"
   | "review_created"
-  | "review_updated";
+  | "review_updated"
+  | "review_deleted";
 
 type ProductSnapshot = {
   name: string;
@@ -85,8 +86,9 @@ type CartProjection = ProjectionBase & {
 };
 
 type ReviewProjection = ProjectionBase & {
-  rating: number;
-  comment: string;
+  rating?: number;
+  comment?: string;
+  isDeleted?: boolean;
 };
 
 function isDuplicateKey(error: unknown): boolean {
@@ -204,7 +206,16 @@ async function applyProjection(
         {
           rating: Number(event.properties.rating),
           comment: String(event.properties.comment ?? ""),
+          isDeleted: false,
         },
+      );
+      return;
+
+    case "review_deleted":
+      await upsertLatestState(
+        db.collection<ReviewProjection>("reviews"),
+        event,
+        { isDeleted: true },
       );
       return;
   }

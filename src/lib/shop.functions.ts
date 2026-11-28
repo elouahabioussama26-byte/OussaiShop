@@ -99,6 +99,7 @@ type ReviewDoc = {
   createdAt: Date;
   updatedAt?: Date;
   lastEventId?: string;
+  isDeleted?: boolean;
 };
 
 type RatingStat = {
@@ -211,7 +212,7 @@ async function loadProductCards(
   const [ratingStats, wishRows, cartRows, viewCounts] = await Promise.all([
     db.collection<ReviewDoc>("reviews")
       .aggregate<RatingStat>([
-        { $match: { productId: { $in: productIds } } },
+        { $match: { productId: { $in: productIds }, isDeleted: { $ne: true } } },
         {
           $group: {
             _id: "$productId",
@@ -318,12 +319,12 @@ export const getProduct = createServerFn({ method: "POST" })
 
     const [reviews, ratingRows, wish, cart, viewCounts] = await Promise.all([
       db.collection<ReviewDoc>("reviews")
-        .find({ productId })
+        .find({ productId, isDeleted: { $ne: true } })
         .sort({ createdAt: -1 })
         .toArray(),
       db.collection<ReviewDoc>("reviews")
         .aggregate<RatingStat>([
-          { $match: { productId } },
+          { $match: { productId, isDeleted: { $ne: true } } },
           {
             $group: {
               _id: "$productId",
@@ -467,6 +468,7 @@ export const saveReview = createServerFn({ method: "POST" })
     const existing = await db.collection<ReviewDoc>("reviews").findOne({
       userId: context.userId,
       productId,
+      isDeleted: { $ne: true },
     });
 
     await recordInteraction(db, {
@@ -477,6 +479,36 @@ export const saveReview = createServerFn({ method: "POST" })
         rating: data.rating,
         comment: data.comment,
       },
+    });
+    return { ok: true };
+  });
+
+export const deleteOwnReview = createServerFn({ method: "POST" })
+  .validator((input: { productId: string }) =>
+    z.object({ productId: objectIdSchema }).parse(input),
+  )
+  .middleware([authMiddleware])
+  .handler(async ({ context, data }): Promise<{ ok: true }> => {
+    const productId = new ObjectId(data.productId);
+    const product = await requireActiveProduct(productId);
+    const db = await getMongoDb();
+    await replayPendingInteractionProjections(db);
+
+    const existing = await db.collection<ReviewDoc>("reviews").findOne({
+      userId: context.userId,
+      productId,
+      isDeleted: { $ne: true },
+    });
+    if (!existing) {
+      throw new Error("Votre avis est introuvable ou déjà supprimé.");
+    }
+
+    // Keep an append-only event and project a timestamp-ordered tombstone.
+    await recordInteraction(db, {
+      eventType: "review_deleted",
+      userId: context.userId,
+      product,
+      properties: {},
     });
     return { ok: true };
   });
@@ -518,6 +550,29 @@ export const createProduct = createServerFn({ method: "POST" })
     });
 
     return { id: result.insertedId.toHexString() };
+  });
+
+export const deleteProduct = createServerFn({ method: "POST" })
+  .validator((input: { productId: string }) =>
+    z.object({ productId: objectIdSchema }).parse(input),
+  )
+  .middleware([authMiddleware])
+  .handler(async ({ context, data }): Promise<{ ok: true }> => {
+    const profile = await ensureProfileRecord(context);
+    if (profile.role !== "admin") {
+      throw new Error("Seul l'administrateur peut supprimer un produit.");
+    }
+
+    const db = await getMongoDb();
+    const result = await db.collection<ProductDoc>("products").updateOne(
+      { _id: new ObjectId(data.productId), isActive: { $ne: false } },
+      { $set: { isActive: false, updatedAt: new Date() } },
+    );
+    if (result.matchedCount === 0) {
+      throw new Error("Produit introuvable ou déjà supprimé.");
+    }
+
+    return { ok: true };
   });
 
 export const listMine = createServerFn({ method: "GET" })
