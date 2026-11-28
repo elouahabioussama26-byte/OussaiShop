@@ -41,26 +41,43 @@ export function ShopShell({
 
   return (
     <div className="min-h-screen bg-bg text-ink">
-      <header className="sticky top-0 z-20 border-b border-line bg-surface/95 backdrop-blur">
+      <header className="sticky top-0 z-20 border-b border-primary/20 bg-primary text-primary-fg shadow-sm">
         <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3">
-          <Link to="/shop" className="mr-auto flex items-center gap-2 font-display text-xl text-primary">
-            <Store className="size-5" />
+          <Link
+            to="/shop"
+            className="mr-auto flex items-center gap-2 font-display text-xl text-primary-fg"
+          >
+            <span className="grid size-9 place-items-center rounded-lg bg-primary-fg/10">
+              <Store className="size-5" />
+            </span>
             OussaiShop
           </Link>
           <nav className="flex items-center gap-1 text-sm">
-            <Link to="/shop" className="rounded-md px-3 py-2 hover:bg-bg">
+            <Link
+              to="/shop"
+              className="rounded-lg px-3 py-2 text-primary-fg/85 transition-colors hover:bg-primary-fg/10 hover:text-primary-fg"
+            >
               Produits
             </Link>
-            <Link to="/wishlist" className="inline-flex items-center gap-1 rounded-md px-3 py-2 hover:bg-bg">
+            <Link
+              to="/wishlist"
+              className="inline-flex items-center gap-1 rounded-lg px-3 py-2 text-primary-fg/85 transition-colors hover:bg-primary-fg/10 hover:text-primary-fg"
+            >
               <Heart className="size-4" />
               <span className="hidden sm:inline">Favoris</span>
             </Link>
-            <Link to="/cart" className="inline-flex items-center gap-1 rounded-md px-3 py-2 hover:bg-bg">
+            <Link
+              to="/cart"
+              className="inline-flex items-center gap-1 rounded-lg px-3 py-2 text-primary-fg/85 transition-colors hover:bg-primary-fg/10 hover:text-primary-fg"
+            >
               <ShoppingBag className="size-4" />
               <span className="hidden sm:inline">Panier</span>
             </Link>
             {profile?.role === "admin" && (
-              <Link to="/admin" className="rounded-md px-3 py-2 text-primary hover:bg-bg">
+              <Link
+                to="/admin"
+                className="rounded-lg px-3 py-2 font-medium text-primary-fg transition-colors hover:bg-primary-fg/10"
+              >
                 Admin
               </Link>
             )}

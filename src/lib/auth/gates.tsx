@@ -1,5 +1,6 @@
-import { useState, useSyncExternalStore, type ReactNode } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { Navigate } from "@tanstack/react-router";
+import { ChevronDown, LogOut } from "lucide-react";
 import { GROK_PROVIDERS, authEnabled, signIn, signOut } from "./client";
 import { hasGateSessionMarker } from "./gate-session-marker";
 import { resolveSignInGateState } from "./sign-in-gate";
@@ -81,51 +82,100 @@ export function SignInButtons() {
 }
 
 /**
- * Minimal signed-in identity chip + sign-out. Restyle freely (see the
- * `design-ui` skill). Sign-out is only shown when auth is enabled (the
- * disabled-auth dev user has nothing to sign out of) and the session is not
- * gate-materialized — behind the gate the next request signs the viewer
- * straight back in, so a sign-out control there is a broken loop.
+ * Compact profile control with a dropdown. Sign-out goes through the wrapped
+ * helper so the app's preview bearer token is cleared together with the session.
  */
 export function UserButton() {
   const user = useCurrentUser();
-  // Sign-out can take a moment (and can fail when deployed), so the control
-  // shows it is working and cannot be fired twice.
+  const [menuOpen, setMenuOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
   const gateSession = useSyncExternalStore(
     subscribeToNothing,
     hasGateSessionMarker,
     noGateSessionOnServer,
   );
+
+  useEffect(() => {
+    if (!menuOpen) return;
+
+    function handlePointerDown(event: PointerEvent) {
+      if (!menuRef.current?.contains(event.target as Node)) {
+        setMenuOpen(false);
+      }
+    }
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") setMenuOpen(false);
+    }
+
+    document.addEventListener("pointerdown", handlePointerDown);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", handlePointerDown);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [menuOpen]);
+
   if (!user) return null;
-  const label = user.displayName ?? user.primaryEmail ?? "Account";
+
+  const label = user.displayName ?? user.primaryEmail ?? "Compte";
   return (
-    <div className="flex items-center gap-2">
-      {user.profileImageUrl ? (
-        <img
-          src={user.profileImageUrl}
-          alt=""
-          className="h-8 w-8 rounded-full object-cover"
-        />
-      ) : (
-        <span className="grid h-8 w-8 place-items-center rounded-full bg-black/10 text-sm font-medium dark:bg-white/20">
-          {label.charAt(0).toUpperCase()}
-        </span>
-      )}
-      <span className="text-sm font-medium">{label}</span>
-      {authEnabled && !gateSession && (
-        <button
-          type="button"
-          disabled={signingOut}
-          onClick={() => {
-            setSigningOut(true);
-            // Success navigates away; on failure re-enable so it can be retried.
-            void signOut().catch(() => setSigningOut(false));
-          }}
-          className="cursor-pointer text-sm underline-offset-4 opacity-70 hover:underline disabled:cursor-wait disabled:no-underline"
+    <div className="relative shrink-0" ref={menuRef}>
+      <button
+        type="button"
+        aria-label="Ouvrir le menu du profil"
+        aria-haspopup="menu"
+        aria-expanded={menuOpen}
+        aria-controls="profile-menu"
+        onClick={() => setMenuOpen((open) => !open)}
+        className="grid size-10 place-items-center overflow-hidden rounded-full border border-primary-fg/35 bg-primary-fg text-sm font-semibold text-primary shadow-sm transition-[transform,box-shadow] duration-150 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-fg active:scale-[0.96]"
+      >
+        {user.profileImageUrl ? (
+          <img
+            src={user.profileImageUrl}
+            alt=""
+            className="size-full object-cover"
+          />
+        ) : (
+          label.charAt(0).toUpperCase()
+        )}
+      </button>
+
+      {menuOpen && (
+        <div
+          id="profile-menu"
+          role="menu"
+          aria-label="Menu du profil"
+          className="absolute right-0 top-full z-50 mt-3 w-64 rounded-xl border border-line bg-surface p-2 text-ink shadow-xl"
         >
-          {signingOut ? "Signing out…" : "Sign out"}
-        </button>
+          <div className="px-3 py-2">
+            <p className="truncate text-sm font-semibold text-ink">{label}</p>
+            {user.primaryEmail && (
+              <p className="mt-0.5 truncate text-xs text-muted">
+                {user.primaryEmail}
+              </p>
+            )}
+          </div>
+          {authEnabled && !gateSession && (
+            <>
+              <div className="my-2 h-px bg-line" />
+              <button
+                type="button"
+                role="menuitem"
+                disabled={signingOut}
+                onClick={() => {
+                  setSigningOut(true);
+                  void signOut("/").catch(() => setSigningOut(false));
+                }}
+                className="flex min-h-11 w-full items-center gap-2 rounded-lg px-3 text-left text-sm font-medium text-danger transition-colors hover:bg-bg disabled:cursor-wait disabled:opacity-60"
+              >
+                <LogOut className="size-4" />
+                {signingOut ? "Déconnexion…" : "Se déconnecter"}
+              </button>
+            </>
+          )}
+        </div>
       )}
     </div>
   );
