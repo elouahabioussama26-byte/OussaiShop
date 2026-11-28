@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { Heart, ShoppingBag, Store } from "lucide-react";
+import { Heart, ShoppingBag } from "lucide-react";
 import { useEffect, useState } from "react";
 import { RedirectToSignIn, UserButton } from "@/lib/auth/gates";
 import { useCurrentUserState } from "@/lib/auth/use-current-user";
@@ -47,10 +47,15 @@ export function ShopShell({
             to="/shop"
             className="mr-auto flex items-center gap-2 font-display text-xl text-primary-fg"
           >
-            <span className="grid size-9 place-items-center rounded-lg bg-primary-fg/10">
-              <Store className="size-5" />
+            <span className="grid size-9 shrink-0 place-items-center overflow-hidden rounded-lg bg-primary-fg p-0.5 shadow-sm">
+              <img
+                src="/oussai-cart-logo.svg"
+                alt=""
+                aria-hidden="true"
+                className="size-full object-contain"
+              />
             </span>
-            OussaiShop
+            <span>OussaiShop</span>
           </Link>
           <nav className="flex items-center gap-1 text-sm">
             <Link
