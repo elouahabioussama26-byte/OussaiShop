@@ -333,11 +333,25 @@ function AdminPage() {
     setError("");
     setMessage("");
     try {
-      await updateProduct({ data: { ...formEdit, productId: selectedProduct.id } });
-      await refreshProducts();
+      const { imageUrl, ...fields } = formEdit;
+      await updateProduct({
+        data: {
+          ...fields,
+          ...(imageUrl === undefined ? {} : { imageUrl }),
+          productId: selectedProduct.id,
+        },
+      });
       setMessage("Les modifications ont été enregistrées dans MongoDB.");
+
+      try {
+        const items = await refreshProducts();
+        const savedProduct = items.find((product) => product.id === selectedProduct.id);
+        if (savedProduct) setFormEdit(toForm(savedProduct));
+      } catch {
+        setError("Le produit a bien été enregistré, mais le catalogue n'a pas pu être actualisé. Cliquez sur « Recharger les produits ».");
+      }
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Modification impossible.");
+      setError(err instanceof Error ? err.message : String(err) || "Modification impossible.");
     } finally {
       setSaving(false);
     }
@@ -452,7 +466,7 @@ function AdminPage() {
               {!products && <p className="mt-4 text-sm text-muted">Chargement du catalogue…</p>}
               {products && products.length === 0 && <p className="mt-4 text-sm text-muted">Aucun produit actif.</p>}
               {selectedProduct && (
-                <form onSubmit={submitEdit} className="mt-5 grid gap-4 border-t border-line pt-5">
+                <form noValidate onSubmit={submitEdit} className="mt-5 grid gap-4 border-t border-line pt-5">
                   <ProductFields
                     key={selectedProduct.id}
                     form={formEdit}
