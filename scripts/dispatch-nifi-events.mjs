@@ -1,5 +1,5 @@
 import "dotenv/config";
-import { MongoClient, ObjectId } from "mongodb";
+import { MongoClient } from "mongodb";
 
 const mongoUri =
   process.env.MONGODB_URI?.trim() || "mongodb://127.0.0.1:27017";
