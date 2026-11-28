@@ -56,6 +56,7 @@ function Register() {
         {!authEnabled ? (
           <p className="mt-6 text-sm text-muted">L'inscription est désactivée.</p>
         ) : (
+          <>
           <form onSubmit={onSubmit} className="mt-6 space-y-3">
             <label className="block text-sm">
               Nom
@@ -107,6 +108,7 @@ function Register() {
           >
             {pending ? "Connexion…" : "Continuer avec Google"}
           </button>
+          </>
         )}
         <p className="mt-5 text-sm text-muted">
           Déjà inscrit ?{" "}
