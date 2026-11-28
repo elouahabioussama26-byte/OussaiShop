@@ -24,8 +24,8 @@ function ProductPage() {
   const [comment, setComment] = useState("");
   const [busy, setBusy] = useState(false);
 
-  async function load() {
-    const data = await getProduct({ data: { productId: id } });
+  async function load(trackView = true) {
+    const data = await getProduct({ data: { productId: id, trackView } });
     if (!data) {
       setError("Produit introuvable.");
       return;
@@ -64,7 +64,7 @@ function ProductPage() {
     if (!product) return;
     setBusy(true);
     await saveReview({ data: { productId: product.id, rating, comment } });
-    await load();
+    await load(false);
     setBusy(false);
   }
 

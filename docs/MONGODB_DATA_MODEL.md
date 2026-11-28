@@ -1,71 +1,49 @@
-# OussaiShop — MongoDB data model
+# OussaiShop — MongoDB model for the Big Data event source
 
-## Connection
+## 1. Application responsibility
 
-The application uses the database named `oussaishop`.
+OussaiShop is the operational e-commerce application and the producer of interaction data. It is intentionally limited to:
 
-For the existing local Docker container published on host port `27017`:
+- Viewing a product.
+- Adding/removing a product from favourites.
+- Adding, changing or removing a product in the cart.
+- Submitting or updating a product review/rating.
 
-```env
+The application does not implement NiFi, HDFS, Pig, Spark, Hive, MapReduce or MLlib. Its responsibility is to persist valid shop state and expose a consistent event stream for the separate Big Data pipeline.
+
+## 2. MongoDB connection
+
+For the local Docker MongoDB container published on host port 27017:
+
+~~~env
 MONGODB_URI=mongodb://127.0.0.1:27017
 MONGODB_DB=oussaishop
-```
+~~~
 
-The server loads local `.env` values through `dotenv`. Copy `.env.example` to `.env`, then set `ADMIN_BOOTSTRAP_TOKEN` to a long random secret (at least 32 characters). Keep it private and never commit `.env`.
+The server loads .env through dotenv. For a hosted deployment, use a reachable MongoDB URI; 127.0.0.1 only refers to the machine running the application.
 
-A deployed server cannot connect to `127.0.0.1` on your laptop. For Vercel or another hosted environment, set `MONGODB_URI` to a MongoDB Atlas or other network-accessible MongoDB connection string in the server environment settings.
+## 3. Collections and modelling choices
 
-## Collections
+### Authentication collections (Better Auth)
 
-Better Auth manages its own identity collections:
+Better Auth owns the identity and session collections:
 
-| Collection | Purpose | Important fields |
-| --- | --- | --- |
-| `user` | Registered account | `_id`, `name`, `email`, `emailVerified`, `image` |
-| `session` | Active login sessions | `_id`, `userId`, `token`, `expiresAt` |
-| `account` | Password and OAuth account credentials | `_id`, `userId`, `providerId`, `password`, OAuth tokens |
-| `verification` | Email and provider verification records | `_id`, `identifier`, `value`, `expiresAt` |
+| Collection | Purpose |
+| --- | --- |
+| user | User account, name and email |
+| account | Password credential or OAuth account |
+| session | Login sessions |
+| verification | Verification records |
 
-The shop owns these collections:
+The profiles collection stores the shop display name and customer/admin role. A user identifier always comes from the verified server session, not from a client-supplied user_id.
 
-### `profiles`
+### products — product catalogue
 
-One profile per authenticated Better Auth user. The profile document uses the verified user ID as its MongoDB `_id`.
+Products are independent documents. A product can be referenced by many users and many interaction events, so the catalogue is not embedded inside user documents.
 
-```js
+~~~js
 {
-  _id: "better-auth-user-id",
-  userId: "better-auth-user-id",
-  email: "customer@example.com",
-  displayName: "Customer",
-  role: "customer", // "customer" | "admin"
-  createdAt: ISODate(),
-  updatedAt: ISODate()
-}
-```
-
-The client cannot submit a role. The first authenticated account that supplies the server-configured `ADMIN_BOOTSTRAP_TOKEN` can atomically claim the one-time administrator bootstrap. The SHA-256 token digest and consumption timestamp are stored in `app_settings`; subsequent attempts cannot create another administrator through registration. The token itself is never stored in MongoDB.
-
-### `app_settings`
-
-Stores the one-time administrator bootstrap digest and consumption record. The bootstrap token is never stored in plaintext:
-
-```js
-{
-  _id: "admin_bootstrap",
-  secretHash: "<sha256-hex-digest>",
-  usedAt: ISODate(),
-  usedBy: "better-auth-user-id"
-}
-```
-
-### `products`
-
-Products are independent documents so the shop can filter and sort the catalogue without embedding an unbounded product list in a user document.
-
-```js
-{
-  _id: ObjectId(),
+  _id: ObjectId("..."),
   name: "Run Aero 2",
   brand: "Oussai Sport",
   category: "Sport",
@@ -73,94 +51,207 @@ Products are independent documents so the shop can filter and sort the catalogue
   description: "...",
   hue: "forest",
   stock: 40,
-  views: 0,
   isActive: true,
-  createdBy: "admin-user-id",
+  createdBy: "user-id",
   createdAt: ISODate(),
   updatedAt: ISODate()
 }
-```
+~~~
 
-The initial 12 catalogue items from the existing app are inserted idempotently on first shop database initialization. New products published from the admin page are normal MongoDB product documents.
+The existing 12 starter products are inserted idempotently on first database initialization. Products created from the admin page are stored in the same collection.
 
-### `wishlists`
+### wishlists — current favourite state
 
-One document per user/product pair:
+One document represents the current favourite state for one user/product pair.
 
-```js
+~~~js
 {
-  userId: "better-auth-user-id",
+  userId: "authenticated-user-id",
   productId: ObjectId("..."),
-  createdAt: ISODate()
+  isActive: true,
+  createdAt: ISODate(),
+  updatedAt: ISODate(),
+  lastEventId: "uuid"
 }
-```
+~~~
 
-A unique compound index on `{ userId: 1, productId: 1 }` prevents duplicate favourites.
+Removing a favourite sets isActive to false instead of deleting the document. Older documents without isActive are treated as active. The unique index on userId + productId prevents duplicate entries.
 
-### `cart_items`
+### cart_items — current cart state
 
-One document per user/product pair:
+One document represents the current quantity for one user/product pair.
 
-```js
+~~~js
 {
-  userId: "better-auth-user-id",
+  userId: "authenticated-user-id",
   productId: ObjectId("..."),
   qty: 2,
   createdAt: ISODate(),
-  updatedAt: ISODate()
+  updatedAt: ISODate(),
+  lastEventId: "uuid"
 }
-```
+~~~
 
-The API validates quantities and rejects a quantity greater than the product's current stock. Cart entries do not reserve stock; checkout/inventory reservation is a separate business workflow.
+A quantity of zero means that the item was removed. The UI only displays rows where qty > 0. The API validates the requested quantity and checks it against the available stock. Cart entries do not reserve or decrement inventory.
 
-### `reviews`
+### reviews — current review state
 
-Reviews are separate documents rather than an embedded array on each product. This keeps product documents bounded and supports product-level aggregation.
+One document represents the latest review of one product by one user.
 
-```js
+~~~js
 {
-  _id: ObjectId(),
-  userId: "better-auth-user-id",
+  userId: "authenticated-user-id",
   productId: ObjectId("..."),
   rating: 5,
   comment: "Très bon produit.",
   createdAt: ISODate(),
-  updatedAt: ISODate()
+  updatedAt: ISODate(),
+  lastEventId: "uuid"
 }
-```
+~~~
 
-A unique compound index on `{ userId: 1, productId: 1 }` means each customer has one editable review per product. Average rating and review count are calculated from the reviews collection.
+A unique index on userId + productId enforces one current review per customer and product. A later submission updates the current review. The event history still retains both the creation and update actions.
 
-### `product_views`
+### interaction_events — append-only interaction history and NiFi outbox
 
-A small per-user/product time bucket prevents repeatedly refreshing a product page from inflating view counts. A unique compound index on `{ userId: 1, productId: 1, bucket: 1 }` allows at most one counted view per user every 30 seconds. A TTL index removes old bucket documents; the lifetime view counter remains on the product document.
+This is the important collection for the Big Data project. Every product view or successful state-changing interaction creates a new event document. Events are not overwritten when a user changes their mind.
 
-## Indexes
+Example event as stored in MongoDB:
 
-The application creates the shop indexes when it first connects:
+~~~js
+{
+  _id: ObjectId("..."),
+  event_id: "d28d9d7e-...",
+  schema_version: 1,
+  event_type: "cart_item_added",
+  event_timestamp: ISODate("2026-11-28T10:30:00.000Z"),
+  user_id: "authenticated-user-id",
+  product_id: ObjectId("..."),
+  product: {
+    name: "Run Aero 2",
+    brand: "Oussai Sport",
+    category: "Sport",
+    price_cents: 8990
+  },
+  properties: {
+    previous_qty: 0,
+    quantity: 1
+  },
+  projection: {
+    status: "processed",
+    processed_at: ISODate("...")
+  },
+  nifi: {
+    status: "pending",
+    attempts: 0
+  },
+  createdAt: ISODate("...")
+}
+~~~
 
-- `products`: unique sparse `seedKey`; catalogue index on `isActive, category, createdAt`.
-- `wishlists`: unique `userId, productId`.
-- `cart_items`: unique `userId, productId`.
-- `reviews`: unique `userId, productId`; query index on `productId, createdAt`.
-- `product_views`: unique `userId, productId, bucket`; TTL index on `viewedAt`.
+The projection object tracks whether the corresponding current-state document (wishlists, cart_items or reviews) has been updated. The event is inserted first, then the projection is applied. A failed projection remains pending and is retried during later shop reads/interactions. Event ordering uses the event timestamp and event ID so replaying an older event does not overwrite a newer state.
 
-Better Auth creates indexes for its own collections, including unique email and session-token indexes.
+The nifi object is delivery metadata for the outbox. It is not included in the JSON event sent to NiFi.
 
-## Security boundaries
+## 4. Event contract sent to NiFi
 
-- Every shop server function runs behind the Better Auth middleware.
-- `userId`, email and display name come from the verified server session, never from a request body.
-- Customers can only modify their own favourites, cart entries and review.
-- Admin authorization is checked again in the server function that creates a product; hiding the admin page is not the security boundary.
-- The local standalone MongoDB connection does not enable multi-document transactions. The current shop writes are designed around single-document updates and unique indexes.
+The server sends one JSON object per HTTP POST. The JSON payload uses a stable, versioned schema:
 
-## Local setup
+~~~json
+{
+  "event_id": "d28d9d7e-...",
+  "schema_version": 1,
+  "event_type": "cart_item_added",
+  "event_timestamp": "2026-11-28T10:30:00.000Z",
+  "user_id": "authenticated-user-id",
+  "product_id": "6748f0...",
+  "product": {
+    "name": "Run Aero 2",
+    "brand": "Oussai Sport",
+    "category": "Sport",
+    "price_cents": 8990
+  },
+  "properties": {
+    "previous_qty": 0,
+    "quantity": 1
+  }
+}
+~~~
 
-1. Ensure the existing Docker MongoDB container is running and publishes host port `27017`.
-2. Copy `.env.example` to `.env` and configure `ADMIN_BOOTSTRAP_TOKEN`.
-3. Run `npm install` once to install MongoDB/Better Auth adapter dependencies and synchronize `package-lock.json`.
-4. Start the app with `npm run dev`.
-5. Register with the one-time `ADMIN_BOOTSTRAP_TOKEN` to claim the first administrator account and access `/admin`. Other registrations receive the customer role automatically.
+product_id is an ObjectId in MongoDB and a hexadecimal string in the HTTP JSON payload. event_timestamp is an ISO-8601 UTC timestamp. The event does not include the user's email or display name.
 
-Do not commit `.env`; it contains environment-specific connection details and secrets.
+Supported event types:
+
+| User action | event_type | Example properties |
+| --- | --- | --- |
+| Open product detail | product_view | { "source": "product_detail" } |
+| Add to favourites | wishlist_added | { "action": "add" } |
+| Remove from favourites | wishlist_removed | { "action": "remove" } |
+| Add to cart | cart_item_added | { "previous_qty": 0, "quantity": 1 } |
+| Change cart quantity | cart_item_quantity_changed | { "previous_qty": 1, "quantity": 2 } |
+| Remove from cart | cart_item_removed | { "previous_qty": 1, "quantity": 0 } |
+| First review | review_created | { "rating": 5, "comment": "..." } |
+| Update review | review_updated | { "rating": 4, "comment": "..." } |
+
+Every event receives a new event_id. Spark/Pig can use it as the deduplication key. Repeated product visits are intentionally captured as separate views; any analytical de-duplication policy belongs to the downstream processing layer.
+
+## 5. NiFi delivery
+
+Configure the NiFi ListenHTTP processor first: its listening port and context path determine the final URL. Then set the same URL in the application's server-side .env:
+
+~~~env
+NIFI_INGEST_URL=http://127.0.0.1:8081/oussaishop-events
+NIFI_BATCH_SIZE=100
+~~~
+
+The URL above is an example only; replace the port and path with the values configured in your NiFi processor. The browser never calls NiFi directly. The application server sends the JSON after persisting the event and updating the shop's current-state projection.
+
+- nifi.status = "sent" means NiFi returned a successful 2xx response.
+- nifi.status = "pending" means delivery has not happened or needs retrying.
+- If NIFI_INGEST_URL is absent, the shop still stores events in MongoDB and leaves them pending.
+
+Retry pending events after NiFi becomes available:
+
+~~~bash
+npm run events:dispatch
+~~~
+
+The dispatcher sends up to NIFI_BATCH_SIZE pending events in timestamp order. Delivery is at least once, not exactly once: a network timeout can happen after NiFi accepted a request but before the shop received its response. Keep event_id and deduplicate downstream in NiFi/Spark.
+
+## 6. Indexes
+
+The application creates these indexes when it initializes MongoDB:
+
+- products: unique sparse seedKey; catalogue index on isActive, category, createdAt.
+- wishlists: unique userId, productId.
+- cart_items: unique userId, productId.
+- reviews: unique userId, productId; query index on productId, createdAt.
+- interaction_events: unique event_id; indexes on event_type + event_timestamp, product_id + event_timestamp, user_id + event_type + event_timestamp, and projection/NiFi delivery state.
+
+The old product_views collection is retained for compatibility with records created by the earlier prototype. New product-view events are stored in interaction_events and view totals are read from that event history.
+
+## 7. Security and scope
+
+- All user interactions run through Better Auth session middleware.
+- user_id comes from the verified server session.
+- Customers can modify only their own wishlist, cart and review.
+- Product stock and input fields are validated on the server.
+- Admin product creation remains protected by the server-side role check.
+- The local standalone MongoDB instance is used without multi-document transactions. The event log is the durable interaction record; the shop collections are query-friendly current-state projections.
+- HDFS, NiFi, Pig/Spark, Hive, MapReduce and Spark MLlib remain separate pipeline components; they are not run inside the e-commerce application.
+
+## 8. Local setup
+
+1. Ensure the Docker MongoDB container publishes port 27017.
+2. Copy .env.example to .env; keep the local MongoDB URI and set private secrets.
+3. Set NIFI_INGEST_URL only after configuring the NiFi ListenHTTP processor.
+4. Run npm install if dependencies have changed.
+5. Start the app with npm run dev.
+6. Use the product detail, favourites, cart and review actions; inspect the new documents with:
+
+~~~javascript
+use oussaishop
+db.interaction_events.find().sort({ event_timestamp: -1 }).limit(10).pretty()
+db.interaction_events.countDocuments({ "nifi.status": "pending" })
+db.interaction_events.countDocuments({ "nifi.status": "sent" })
+~~~

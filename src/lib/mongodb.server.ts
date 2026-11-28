@@ -191,6 +191,26 @@ async function prepareShopCollections(db: Db): Promise<void> {
       { viewedAt: 1 },
       { name: "views_ttl_idx", expireAfterSeconds: 120 },
     ),
+    db.collection("interaction_events").createIndex(
+      { event_id: 1 },
+      { name: "interaction_event_id_unique", unique: true },
+    ),
+    db.collection("interaction_events").createIndex(
+      { event_type: 1, event_timestamp: -1 },
+      { name: "interaction_type_time_idx" },
+    ),
+    db.collection("interaction_events").createIndex(
+      { product_id: 1, event_timestamp: -1 },
+      { name: "interaction_product_time_idx" },
+    ),
+    db.collection("interaction_events").createIndex(
+      { user_id: 1, event_type: 1, event_timestamp: -1 },
+      { name: "interaction_user_type_time_idx" },
+    ),
+    db.collection("interaction_events").createIndex(
+      { "nifi.status": 1, "projection.status": 1, event_timestamp: 1 },
+      { name: "interaction_nifi_outbox_idx" },
+    ),
   ]);
 
   const products = db.collection("products");

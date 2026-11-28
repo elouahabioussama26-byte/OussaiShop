@@ -3,6 +3,11 @@ import { ObjectId, type Filter } from "mongodb";
 import { createHash, timingSafeEqual } from "node:crypto";
 import { z } from "zod";
 import { getMongoDb } from "@/lib/mongodb.server";
+import {
+  getProductViewCounts,
+  recordInteraction,
+  replayPendingInteractionProjections,
+} from "@/lib/interaction-events.server";
 import { authMiddleware } from "@/lib/auth/middleware";
 
 export type ProductCard = {
@@ -46,6 +51,7 @@ type ProductDoc = {
   description: string;
   hue: string;
   stock: number;
+  /** Legacy counter retained when existing product records are read. */
   views?: number;
   isActive?: boolean;
   seedKey?: string;
@@ -67,7 +73,10 @@ type ProfileDoc = {
 type WishlistDoc = {
   userId: string;
   productId: ObjectId;
+  isActive?: boolean;
   createdAt: Date;
+  updatedAt?: Date;
+  lastEventId?: string;
 };
 
 type CartDoc = {
@@ -75,7 +84,8 @@ type CartDoc = {
   productId: ObjectId;
   qty: number;
   createdAt: Date;
-  updatedAt: Date;
+  updatedAt?: Date;
+  lastEventId?: string;
 };
 
 type ReviewDoc = {
@@ -85,20 +95,14 @@ type ReviewDoc = {
   rating: number;
   comment: string;
   createdAt: Date;
-  updatedAt: Date;
+  updatedAt?: Date;
+  lastEventId?: string;
 };
 
 type RatingStat = {
   _id: ObjectId;
   avgRating: number;
   reviewCount: number;
-};
-
-type ProductViewDoc = {
-  userId: string;
-  productId: ObjectId;
-  bucket: number;
-  viewedAt: Date;
 };
 
 type ServerIdentity = {
@@ -118,8 +122,7 @@ type AdminBootstrapDoc = {
 
 /**
  * One-time administrator bootstrap. The secret is stored only as a SHA-256
- * digest and claimed with a single-document atomic update, so two registrations
- * cannot both become the first administrator.
+ * digest and claimed with a single-document atomic update.
  */
 async function claimAdminBootstrap(
   db: Awaited<ReturnType<typeof getMongoDb>>,
@@ -145,7 +148,6 @@ async function claimAdminBootstrap(
       { upsert: true },
     );
   } catch (error) {
-    // A concurrent first registration may win the unique _id insert.
     if (!(error && typeof error === "object" && "code" in error && error.code === 11000)) {
       throw error;
     }
@@ -210,6 +212,7 @@ function mapProduct(
   stats: RatingStat | undefined,
   wished: boolean,
   cartQty: number,
+  eventViewCount: number,
 ): ProductCard {
   return {
     id: product._id.toHexString(),
@@ -224,7 +227,7 @@ function mapProduct(
     reviewCount: stats?.reviewCount ?? 0,
     wished,
     cartQty,
-    viewCount: product.views ?? 0,
+    viewCount: (product.views ?? 0) + eventViewCount,
   };
 }
 
@@ -233,6 +236,8 @@ async function loadProductCards(
   filter: Filter<ProductDoc> = {},
 ): Promise<ProductCard[]> {
   const db = await getMongoDb();
+  await replayPendingInteractionProjections(db);
+
   const products = await db
     .collection<ProductDoc>("products")
     .find({ isActive: { $ne: false }, ...filter })
@@ -242,7 +247,7 @@ async function loadProductCards(
   if (products.length === 0) return [];
 
   const productIds = products.map((product) => product._id);
-  const [ratingStats, wishRows, cartRows] = await Promise.all([
+  const [ratingStats, wishRows, cartRows, viewCounts] = await Promise.all([
     db.collection<ReviewDoc>("reviews")
       .aggregate<RatingStat>([
         { $match: { productId: { $in: productIds } } },
@@ -257,16 +262,21 @@ async function loadProductCards(
       .toArray(),
     db.collection<WishlistDoc>("wishlists")
       .find(
-        { userId, productId: { $in: productIds } },
+        {
+          userId,
+          productId: { $in: productIds },
+          isActive: { $ne: false },
+        },
         { projection: { productId: 1 } },
       )
       .toArray(),
     db.collection<CartDoc>("cart_items")
       .find(
-        { userId, productId: { $in: productIds } },
+        { userId, productId: { $in: productIds }, qty: { $gt: 0 } },
         { projection: { productId: 1, qty: 1 } },
       )
       .toArray(),
+    getProductViewCounts(db, productIds),
   ]);
 
   const statsByProduct = new Map(
@@ -284,6 +294,7 @@ async function loadProductCards(
       statsByProduct.get(id),
       wishedIds.has(id),
       cartQtyByProduct.get(id) ?? 0,
+      viewCounts.get(id) ?? 0,
     );
   });
 }
@@ -323,44 +334,29 @@ export const listProducts = createServerFn({ method: "GET" })
   );
 
 export const getProduct = createServerFn({ method: "POST" })
-  .validator((input: { productId: string }) =>
-    z.object({ productId: objectIdSchema }).parse(input),
+  .validator((input: { productId: string; trackView?: boolean }) =>
+    z.object({
+      productId: objectIdSchema,
+      trackView: z.boolean().optional().default(true),
+    }).parse(input),
   )
   .middleware([authMiddleware])
   .handler(async ({ context, data }): Promise<{ product: ProductCard; reviews: ReviewRow[] } | null> => {
     const productId = new ObjectId(data.productId);
     const db = await getMongoDb();
     const product = await requireActiveProduct(productId);
-    const now = new Date();
-    const bucket = Math.floor(now.getTime() / 30_000);
 
-    try {
-      const viewResult = await db.collection<ProductViewDoc>("product_views").updateOne(
-        { userId: context.userId, productId, bucket },
-        {
-          $setOnInsert: {
-            userId: context.userId,
-            productId,
-            bucket,
-            viewedAt: now,
-          },
-        },
-        { upsert: true },
-      );
-      if (viewResult.upsertedCount > 0) {
-        await db.collection<ProductDoc>("products").updateOne(
-          { _id: productId },
-          { $inc: { views: 1 }, $set: { updatedAt: now } },
-        );
-        product.views = (product.views ?? 0) + 1;
-      }
-    } catch (error) {
-      if (!(error && typeof error === "object" && "code" in error && error.code === 11000)) {
-        throw error;
-      }
+    // Record a product view only for the initial visit, not for a review refresh.
+    if (data.trackView) {
+      await recordInteraction(db, {
+        eventType: "product_view",
+        userId: context.userId,
+        product,
+        properties: { source: "product_detail" },
+      });
     }
 
-    const [reviews, ratingRows, wish, cart] = await Promise.all([
+    const [reviews, ratingRows, wish, cart, viewCounts] = await Promise.all([
       db.collection<ReviewDoc>("reviews")
         .find({ productId })
         .sort({ createdAt: -1 })
@@ -380,11 +376,14 @@ export const getProduct = createServerFn({ method: "POST" })
       db.collection<WishlistDoc>("wishlists").findOne({
         userId: context.userId,
         productId,
+        isActive: { $ne: false },
       }),
       db.collection<CartDoc>("cart_items").findOne({
         userId: context.userId,
         productId,
+        qty: { $gt: 0 },
       }),
+      getProductViewCounts(db, [productId]),
     ]);
 
     const reviewerIds = [...new Set(reviews.map((review) => review.userId))];
@@ -406,7 +405,13 @@ export const getProduct = createServerFn({ method: "POST" })
     }));
 
     return {
-      product: mapProduct(product, ratingRows[0], Boolean(wish), cart?.qty ?? 0),
+      product: mapProduct(
+        product,
+        ratingRows[0],
+        Boolean(wish),
+        cart?.qty ?? 0,
+        viewCounts.get(productId.toHexString()) ?? 0,
+      ),
       reviews: reviewRows,
     };
   });
@@ -418,34 +423,23 @@ export const toggleWishlist = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .handler(async ({ context, data }): Promise<{ wished: boolean }> => {
     const productId = new ObjectId(data.productId);
-    await requireActiveProduct(productId);
+    const product = await requireActiveProduct(productId);
     const db = await getMongoDb();
     const wishlists = db.collection<WishlistDoc>("wishlists");
-    const existing = await wishlists.findOne({ userId: context.userId, productId });
+    const existing = await wishlists.findOne({
+      userId: context.userId,
+      productId,
+      isActive: { $ne: false },
+    });
+    const eventType = existing ? "wishlist_removed" : "wishlist_added";
 
-    if (existing) {
-      await wishlists.deleteOne({ _id: existing._id });
-      return { wished: false };
-    }
-
-    try {
-      await wishlists.updateOne(
-        { userId: context.userId, productId },
-        {
-          $setOnInsert: {
-            userId: context.userId,
-            productId,
-            createdAt: new Date(),
-          },
-        },
-        { upsert: true },
-      );
-    } catch (error) {
-      if (!(error && typeof error === "object" && "code" in error && error.code === 11000)) {
-        throw error;
-      }
-    }
-    return { wished: true };
+    await recordInteraction(db, {
+      eventType,
+      userId: context.userId,
+      product,
+      properties: { action: eventType === "wishlist_added" ? "add" : "remove" },
+    });
+    return { wished: eventType === "wishlist_added" };
   });
 
 export const setCartQty = createServerFn({ method: "POST" })
@@ -461,24 +455,34 @@ export const setCartQty = createServerFn({ method: "POST" })
     const product = await requireActiveProduct(productId);
     const db = await getMongoDb();
     const cartItems = db.collection<CartDoc>("cart_items");
+    const existing = await cartItems.findOne({
+      userId: context.userId,
+      productId,
+      qty: { $gt: 0 },
+    });
+    const previousQty = existing?.qty ?? 0;
 
-    if (data.qty <= 0) {
-      await cartItems.deleteOne({ userId: context.userId, productId });
-      return { qty: 0 };
-    }
     if (data.qty > product.stock) {
       throw new Error("La quantité demandée dépasse le stock disponible.");
     }
+    if (data.qty === previousQty) return { qty: data.qty };
 
-    const now = new Date();
-    await cartItems.updateOne(
-      { userId: context.userId, productId },
-      {
-        $set: { qty: data.qty, updatedAt: now },
-        $setOnInsert: { userId: context.userId, productId, createdAt: now },
+    const eventType =
+      data.qty === 0
+        ? "cart_item_removed"
+        : previousQty === 0
+          ? "cart_item_added"
+          : "cart_item_quantity_changed";
+
+    await recordInteraction(db, {
+      eventType,
+      userId: context.userId,
+      product,
+      properties: {
+        previous_qty: previousQty,
+        quantity: data.qty,
       },
-      { upsert: true },
-    );
+    });
     return { qty: data.qty };
   });
 
@@ -495,23 +499,22 @@ export const saveReview = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .handler(async ({ context, data }): Promise<{ ok: true }> => {
     const productId = new ObjectId(data.productId);
-    await requireActiveProduct(productId);
+    const product = await requireActiveProduct(productId);
     const db = await getMongoDb();
-    const now = new Date();
+    const existing = await db.collection<ReviewDoc>("reviews").findOne({
+      userId: context.userId,
+      productId,
+    });
 
-    await db.collection<ReviewDoc>("reviews").updateOne(
-      { userId: context.userId, productId },
-      {
-        $set: {
-          rating: data.rating,
-          comment: data.comment,
-          createdAt: now,
-          updatedAt: now,
-        },
-        $setOnInsert: { userId: context.userId, productId },
+    await recordInteraction(db, {
+      eventType: existing ? "review_updated" : "review_created",
+      userId: context.userId,
+      product,
+      properties: {
+        rating: data.rating,
+        comment: data.comment,
       },
-      { upsert: true },
-    );
+    });
     return { ok: true };
   });
 
