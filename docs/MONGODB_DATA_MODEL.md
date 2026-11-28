@@ -49,6 +49,10 @@ Products are independent documents. A product can be referenced by many users an
   category: "Sport",
   priceCents: 8990,
   description: "...",
+  image: {
+    url: "https://images.unsplash.com/photo-...?auto=format&fit=crop&w=1000&q=82",
+    alt: "Photo illustrative du produit"
+  },
   hue: "forest",
   stock: 40,
   isActive: true,
@@ -58,7 +62,7 @@ Products are independent documents. A product can be referenced by many users an
 }
 ~~~
 
-The existing 12 starter products are inserted idempotently on first database initialization. Products created from the admin page are stored in the same collection.
+The demo catalogue contains 200 products: 50 each in Sport, Maison, Mode and Électronique. Each seeded product stores an image object (`image.url` and `image.alt`) in its MongoDB document. Records are inserted or refreshed idempotently by their unique `seedKey` during database initialization. Image files are served by Unsplash; MongoDB stores their URL and alt text. Products created from the admin page continue to use the existing fallback artwork until an image is added.
 
 ### wishlists — current favourite state
 

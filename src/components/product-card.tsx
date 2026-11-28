@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { Heart, ShoppingBag, Star } from "lucide-react";
-import { ProductMark } from "@/components/product-mark";
+import { ProductImage } from "@/components/product-image";
 import { euros } from "@/lib/money";
 import type { ProductCard } from "@/lib/shop.functions";
 
@@ -18,7 +18,7 @@ export function ProductTile({
   return (
     <article className="flex flex-col overflow-hidden rounded-lg border border-line bg-surface shadow-[0_1px_0_rgba(28,25,23,0.04)]">
       <Link to="/product/$id" params={{ id: String(product.id) }} className="block">
-        <ProductMark hue={product.hue} category={product.category} name={product.name} />
+        <ProductImage imageUrl={product.imageUrl} imageAlt={product.imageAlt} hue={product.hue} category={product.category} name={product.name} />
       </Link>
       <div className="flex flex-1 flex-col gap-2 p-3">
         <p className="text-xs uppercase tracking-wide text-muted">{product.brand}</p>

@@ -16,6 +16,8 @@ export type ProductCard = {
   category: string;
   priceCents: number;
   description: string;
+  imageUrl?: string;
+  imageAlt?: string;
   hue: string;
   stock: number;
   avgRating: number;
@@ -48,6 +50,7 @@ type ProductDoc = {
   category: string;
   priceCents: number;
   description: string;
+  image?: { url: string; alt: string };
   hue: string;
   stock: number;
   /** Legacy counter retained when existing product records are read. */
@@ -177,6 +180,8 @@ function mapProduct(
     category: product.category,
     priceCents: Number(product.priceCents),
     description: product.description,
+    imageUrl: product.image?.url,
+    imageAlt: product.image?.alt,
     hue: product.hue,
     stock: Number(product.stock),
     avgRating: stats ? Math.round(stats.avgRating * 10) / 10 : 0,

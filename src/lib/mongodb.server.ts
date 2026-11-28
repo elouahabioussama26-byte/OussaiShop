@@ -1,5 +1,6 @@
 import "dotenv/config";
 import { MongoClient, type Db } from "mongodb";
+import { demoProducts } from "./demo-products";
 
 const mongoUri =
   process.env.MONGODB_URI?.trim() || "mongodb://127.0.0.1:27017";
@@ -21,141 +22,6 @@ export const mongoClient =
   }));
 
 export const mongoDb = mongoClient.db(databaseName);
-
-const starterProducts = [
-  {
-    seedKey: "run-aero-2",
-    name: "Run Aero 2",
-    brand: "Oussai Sport",
-    category: "Sport",
-    priceCents: 8990,
-    description:
-      "Chaussure de running légère, semelle amortie pour les sorties quotidiennes sur route.",
-    hue: "forest",
-    stock: 40,
-  },
-  {
-    seedKey: "sac-trail-20l",
-    name: "Sac Trail 20 L",
-    brand: "Oussai Outdoor",
-    category: "Sport",
-    priceCents: 5490,
-    description:
-      "Sac à dos respirant, poche hydratation et sangles réglables pour les randonnées courtes.",
-    hue: "sand",
-    stock: 28,
-  },
-  {
-    seedKey: "montre-pulse",
-    name: "Montre Pulse",
-    brand: "Oussai Tech",
-    category: "Électronique",
-    priceCents: 12900,
-    description:
-      "Montre cardio avec suivi de pas, sommeil et notifications discrètes.",
-    hue: "ink",
-    stock: 18,
-  },
-  {
-    seedKey: "tapis-studio",
-    name: "Tapis Studio",
-    brand: "Oussai Home",
-    category: "Maison",
-    priceCents: 2490,
-    description:
-      "Tapis de yoga antidérapant, 5 mm, facile à rouler après la séance.",
-    hue: "clay",
-    stock: 50,
-  },
-  {
-    seedKey: "casque-atelier",
-    name: "Casque Atelier",
-    brand: "Oussai Audio",
-    category: "Électronique",
-    priceCents: 7900,
-    description:
-      "Casque circum-aural fermé, son équilibré pour le travail et la musique.",
-    hue: "forest",
-    stock: 22,
-  },
-  {
-    seedKey: "lampe-bureau-nord",
-    name: "Lampe Bureau Nord",
-    brand: "Oussai Home",
-    category: "Maison",
-    priceCents: 3900,
-    description:
-      "Lampe orientable à lumière chaude, base lestée, idéale pour un bureau calme.",
-    hue: "sand",
-    stock: 30,
-  },
-  {
-    seedKey: "coupe-vent-cote",
-    name: "Coupe-vent Côte",
-    brand: "Oussai Mode",
-    category: "Mode",
-    priceCents: 6900,
-    description:
-      "Veste légère déperlante, coupe droite, se range dans sa poche.",
-    hue: "ink",
-    stock: 26,
-  },
-  {
-    seedKey: "ballon-match",
-    name: "Ballon Match",
-    brand: "Oussai Sport",
-    category: "Sport",
-    priceCents: 1990,
-    description:
-      "Ballon taille 5, coutures renforcées, pour terrain synthétique ou gazon.",
-    hue: "clay",
-    stock: 60,
-  },
-  {
-    seedKey: "gourde-isotherme",
-    name: "Gourde Isotherme",
-    brand: "Oussai Outdoor",
-    category: "Sport",
-    priceCents: 1890,
-    description:
-      "Bouteille 750 ml, garde le froid 12 h. Bouchon anti-fuite.",
-    hue: "forest",
-    stock: 70,
-  },
-  {
-    seedKey: "enceinte-pocket",
-    name: "Enceinte Pocket",
-    brand: "Oussai Audio",
-    category: "Électronique",
-    priceCents: 4590,
-    description:
-      "Enceinte compacte, autonomie 10 h, résistante aux éclaboussures.",
-    hue: "ink",
-    stock: 24,
-  },
-  {
-    seedKey: "derby-ville",
-    name: "Derby Ville",
-    brand: "Oussai Mode",
-    category: "Mode",
-    priceCents: 9900,
-    description:
-      "Chaussure de ville en cuir lisse, semelle souple pour la marche urbaine.",
-    hue: "sand",
-    stock: 16,
-  },
-  {
-    seedKey: "halteres-2x4kg",
-    name: "Haltères 2 × 4 kg",
-    brand: "Oussai Home",
-    category: "Maison",
-    priceCents: 3290,
-    description:
-      "Paire d'haltères compacts, poignée antiglisse, pour un entraînement à la maison.",
-    hue: "clay",
-    stock: 34,
-  },
-] as const;
 
 async function prepareShopCollections(db: Db): Promise<void> {
   await Promise.all([
@@ -214,23 +80,26 @@ async function prepareShopCollections(db: Db): Promise<void> {
   ]);
 
   const products = db.collection("products");
-  for (const item of starterProducts) {
-    const now = new Date();
-    await products.updateOne(
-      { seedKey: item.seedKey },
-      {
-        $setOnInsert: {
-          ...item,
-          createdBy: "catalog-seed",
-          isActive: true,
-          views: 0,
-          createdAt: now,
-          updatedAt: now,
+  const now = new Date();
+
+  // Deterministic demo catalogue: 50 products per category, keyed for safe upserts.
+  await products.bulkWrite(
+    demoProducts.map((item) => ({
+      updateOne: {
+        filter: { seedKey: item.seedKey },
+        update: {
+          $set: { ...item, isActive: true, updatedAt: now },
+          $setOnInsert: {
+            createdBy: "catalog-seed",
+            views: 0,
+            createdAt: now,
+          },
         },
+        upsert: true,
       },
-      { upsert: true },
-    );
-  }
+    })),
+    { ordered: false },
+  );
 }
 
 /**
