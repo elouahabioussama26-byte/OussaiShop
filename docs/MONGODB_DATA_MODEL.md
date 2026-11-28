@@ -11,7 +11,7 @@ MONGODB_URI=mongodb://127.0.0.1:27017
 MONGODB_DB=oussaishop
 ```
 
-The server loads local `.env` values through `dotenv`. Copy `.env.example` to `.env`, then replace `ADMIN_EMAILS` with the email address that should receive the administrator role.
+The server loads local `.env` values through `dotenv`. Copy `.env.example` to `.env`, then set `ADMIN_BOOTSTRAP_TOKEN` to a long random secret (at least 32 characters). Keep it private and never commit `.env`.
 
 A deployed server cannot connect to `127.0.0.1` on your laptop. For Vercel or another hosted environment, set `MONGODB_URI` to a MongoDB Atlas or other network-accessible MongoDB connection string in the server environment settings.
 
@@ -44,7 +44,7 @@ One profile per authenticated Better Auth user. The profile document uses the ve
 }
 ```
 
-The client cannot submit a role. An account receives `admin` only when its verified email appears in the server-side `ADMIN_EMAILS` allowlist. The allowlist is authoritative: removing an email downgrades that account to `customer` on its next profile check.
+The client cannot submit a role. The first authenticated account that supplies the server-configured `ADMIN_BOOTSTRAP_TOKEN` can atomically claim the one-time administrator bootstrap. The SHA-256 token digest and consumption timestamp are stored in `app_settings`; subsequent attempts cannot create another administrator through registration. The token itself is never stored in MongoDB.
 
 ### `products`
 
@@ -145,9 +145,9 @@ Better Auth creates indexes for its own collections, including unique email and 
 ## Local setup
 
 1. Ensure the existing Docker MongoDB container is running and publishes host port `27017`.
-2. Copy `.env.example` to `.env` and configure `ADMIN_EMAILS`.
+2. Copy `.env.example` to `.env` and configure `ADMIN_BOOTSTRAP_TOKEN`.
 3. Run `npm install` once to install MongoDB/Better Auth adapter dependencies and synchronize `package-lock.json`.
 4. Start the app with `npm run dev`.
-5. Register with the allowlisted admin email to access `/admin`. Other registrations receive the customer role automatically.
+5. Register with the one-time `ADMIN_BOOTSTRAP_TOKEN` to claim the first administrator account and access `/admin`. Other registrations receive the customer role automatically.
 
 Do not commit `.env`; it contains environment-specific connection details and secrets.

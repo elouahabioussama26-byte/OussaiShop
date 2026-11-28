@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { ObjectId, type Filter } from "mongodb";
+import { createHash, timingSafeEqual } from "node:crypto";
 import { z } from "zod";
 import { getMongoDb } from "@/lib/mongodb.server";
 import { authMiddleware } from "@/lib/auth/middleware";
@@ -108,16 +109,63 @@ type ServerIdentity = {
 
 const objectIdSchema = z.string().regex(/^[a-f\d]{24}$/i, "Identifiant produit invalide");
 
-const adminEmailAllowlist = new Set(
-  (process.env.ADMIN_EMAILS ?? "")
-    .split(",")
-    .map((email) => email.trim().toLowerCase())
-    .filter(Boolean),
-);
+type AdminBootstrapDoc = {
+  _id: "admin_bootstrap";
+  secretHash: string;
+  usedAt?: Date;
+  usedBy?: string;
+};
+
+/**
+ * One-time administrator bootstrap. The secret is stored only as a SHA-256
+ * digest and claimed with a single-document atomic update, so two registrations
+ * cannot both become the first administrator.
+ */
+async function claimAdminBootstrap(
+  db: Awaited<ReturnType<typeof getMongoDb>>,
+  userId: string,
+  suppliedToken?: string,
+): Promise<boolean> {
+  const configuredToken = process.env.ADMIN_BOOTSTRAP_TOKEN?.trim();
+  if (!configuredToken || !suppliedToken) return false;
+
+  const configuredHash = createHash("sha256").update(configuredToken).digest("hex");
+  const suppliedHash = createHash("sha256").update(suppliedToken).digest("hex");
+  const hashesMatch = timingSafeEqual(
+    Buffer.from(configuredHash, "hex"),
+    Buffer.from(suppliedHash, "hex"),
+  );
+  if (!hashesMatch) return false;
+
+  const settings = db.collection<AdminBootstrapDoc>("app_settings");
+  try {
+    await settings.updateOne(
+      { _id: "admin_bootstrap" },
+      { $setOnInsert: { secretHash: configuredHash } },
+      { upsert: true },
+    );
+  } catch (error) {
+    // A concurrent first registration may win the unique _id insert.
+    if (!(error && typeof error === "object" && "code" in error && error.code === 11000)) {
+      throw error;
+    }
+  }
+
+  const result = await settings.updateOne(
+    {
+      _id: "admin_bootstrap",
+      secretHash: configuredHash,
+      usedAt: { $exists: false },
+    },
+    { $set: { usedAt: new Date(), usedBy: userId } },
+  );
+  return result.modifiedCount === 1;
+}
 
 async function ensureProfileRecord(
   identity: ServerIdentity,
   requestedName?: string,
+  adminBootstrapToken?: string,
 ): Promise<Profile> {
   const email = (identity.userEmail ?? "").trim().toLowerCase();
   if (!email) {
@@ -127,8 +175,10 @@ async function ensureProfileRecord(
   const db = await getMongoDb();
   const profiles = db.collection<ProfileDoc>("profiles");
   const existing = await profiles.findOne({ _id: identity.userId });
-  const isAllowlistedAdmin = adminEmailAllowlist.has(email);
-  const role = isAllowlistedAdmin ? "admin" : "customer";
+  const claimedAdmin = existing?.role === "admin"
+    ? true
+    : await claimAdminBootstrap(db, identity.userId, adminBootstrapToken);
+  const role = claimedAdmin ? "admin" : "customer";
   const displayName =
     requestedName?.trim().slice(0, 80) ||
     identity.userName?.trim() ||
@@ -249,12 +299,15 @@ async function requireActiveProduct(productId: ObjectId): Promise<ProductDoc> {
 }
 
 export const ensureProfile = createServerFn({ method: "POST" })
-  .validator((input: { displayName?: string }) =>
-    z.object({ displayName: z.string().trim().max(80).optional() }).parse(input),
+  .validator((input: { displayName?: string; adminBootstrapToken?: string }) =>
+    z.object({
+      displayName: z.string().trim().max(80).optional(),
+      adminBootstrapToken: z.string().max(200).optional(),
+    }).parse(input),
   )
   .middleware([authMiddleware])
   .handler(async ({ context, data }): Promise<Profile> =>
-    ensureProfileRecord(context, data.displayName),
+    ensureProfileRecord(context, data.displayName, data.adminBootstrapToken),
   );
 
 export const getProfile = createServerFn({ method: "GET" })

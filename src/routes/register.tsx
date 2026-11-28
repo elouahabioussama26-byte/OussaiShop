@@ -10,6 +10,7 @@ function Register() {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [adminBootstrapToken, setAdminBootstrapToken] = useState("");
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
 
@@ -29,7 +30,9 @@ function Register() {
       return;
     }
     try {
-      await ensureProfile({ data: { displayName: name } });
+      await ensureProfile({
+        data: { displayName: name, adminBootstrapToken: adminBootstrapToken || undefined },
+      });
     } catch {
       /* The profile is created lazily on the next authenticated request. */
     }
@@ -78,8 +81,18 @@ function Register() {
                 className="mt-1 w-full rounded-md border border-line bg-bg px-3 py-2.5 outline-none focus:border-primary"
               />
             </label>
+            <label className="block text-sm">
+              Clé d'initialisation administrateur <span className="text-muted">(facultatif)</span>
+              <input
+                type="password"
+                autoComplete="off"
+                value={adminBootstrapToken}
+                onChange={(e) => setAdminBootstrapToken(e.target.value)}
+                className="mt-1 w-full rounded-md border border-line bg-bg px-3 py-2.5 outline-none focus:border-primary"
+              />
+            </label>
             <p className="text-xs text-muted">
-              Les droits administrateur sont attribués aux adresses autorisées côté serveur.
+              La clé privée, configurée par le propriétaire du serveur, ne peut être utilisée qu'une seule fois pour créer le premier administrateur.
             </p>
             {error && <p className="text-sm text-danger">{error}</p>}
             <button
