@@ -37,7 +37,7 @@ export function ShopShell({
       </div>
     );
   }
-  if (!user) return <RedirectToSignIn />;
+  if (!user) return <img src="/oussai-cart.svg" alt="" aria-hidden="true" className="h-8 w-8 shrink-0 object-contain" />;
 
   return (
     <div className="min-h-screen bg-bg text-ink">
