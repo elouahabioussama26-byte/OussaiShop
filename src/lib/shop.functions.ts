@@ -18,6 +18,7 @@ export type ProductCard = {
   description: string;
   imageUrl?: string;
   imageAlt?: string;
+  hasUploadedImage?: boolean;
   hue: string;
   stock: number;
   avgRating: number;
@@ -181,8 +182,9 @@ function mapProduct(
     category: product.category,
     priceCents: Number(product.priceCents),
     description: product.description,
-    imageUrl: product.image?.url,
+    imageUrl: product.image?.url?.startsWith("data:image/") ? undefined : product.image?.url,
     imageAlt: product.image?.alt,
+    hasUploadedImage: Boolean(product.image?.url?.startsWith("data:image/")),
     hue: product.hue,
     stock: Number(product.stock),
     avgRating: stats ? Math.round(stats.avgRating * 10) / 10 : 0,
@@ -287,6 +289,20 @@ export const getProfile = createServerFn({ method: "GET" })
   .handler(async ({ context }): Promise<Profile> =>
     ensureProfileRecord(context),
   );
+
+export const getProductImage = createServerFn({ method: "POST" })
+  .validator((input: { productId: string }) =>
+    z.object({ productId: objectIdSchema }).parse(input),
+  )
+  .middleware([authMiddleware])
+  .handler(async ({ data }): Promise<{ imageUrl: string | null; imageAlt: string | null }> => {
+    const product = await requireActiveProduct(new ObjectId(data.productId));
+    const imageUrl = product.image?.url ?? null;
+    return {
+      imageUrl: imageUrl?.startsWith("data:image/") ? imageUrl : null,
+      imageAlt: product.image?.alt ?? null,
+    };
+  });
 
 export const listProducts = createServerFn({ method: "GET" })
   .middleware([authMiddleware])
@@ -513,6 +529,23 @@ export const deleteOwnReview = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
+const productImageUrlSchema = z
+  .string()
+  .trim()
+  .max(700_000)
+  .refine((value) => {
+    if (!value) return true;
+    if (/^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/i.test(value)) {
+      return true;
+    }
+    try {
+      const url = new URL(value);
+      return url.protocol === "https:" || url.protocol === "http:";
+    } catch {
+      return false;
+    }
+  }, "Image invalide. Utilisez une URL HTTP(S) ou une image PNG/JPEG/WebP de 500 Ko maximum.");
+
 const productInput = z.object({
   name: z.string().trim().min(2).max(80),
   brand: z.string().trim().min(2).max(40),
@@ -521,6 +554,11 @@ const productInput = z.object({
   description: z.string().trim().min(8).max(500),
   stock: z.number().int().min(0).max(999),
   hue: z.enum(["forest", "sand", "ink", "clay"]),
+  imageUrl: productImageUrlSchema.optional(),
+});
+
+const updateProductInput = productInput.extend({
+  productId: objectIdSchema,
 });
 
 export const createProduct = createServerFn({ method: "POST" })
@@ -542,6 +580,7 @@ export const createProduct = createServerFn({ method: "POST" })
       description: data.description,
       hue: data.hue,
       stock: data.stock,
+      ...(data.imageUrl ? { image: { url: data.imageUrl, alt: data.name } } : {}),
       createdBy: context.userId,
       isActive: true,
       views: 0,
@@ -550,6 +589,48 @@ export const createProduct = createServerFn({ method: "POST" })
     });
 
     return { id: result.insertedId.toHexString() };
+  });
+
+export const updateProduct = createServerFn({ method: "POST" })
+  .validator((input: z.infer<typeof updateProductInput>) =>
+    updateProductInput.parse(input),
+  )
+  .middleware([authMiddleware])
+  .handler(async ({ context, data }): Promise<{ ok: true }> => {
+    const profile = await ensureProfileRecord(context);
+    if (profile.role !== "admin") {
+      throw new Error("Seul l'administrateur peut modifier un produit.");
+    }
+
+    const db = await getMongoDb();
+    const { productId: productIdString, imageUrl, ...fields } = data;
+    const productId = new ObjectId(productIdString);
+    const setFields = {
+      name: fields.name,
+      brand: fields.brand,
+      category: fields.category,
+      priceCents: Math.round(fields.priceEuros * 100),
+      description: fields.description,
+      hue: fields.hue,
+      stock: fields.stock,
+      updatedAt: new Date(),
+      ...(imageUrl ? { image: { url: imageUrl, alt: fields.name } } : {}),
+    };
+
+    const filter = { _id: productId, isActive: { $ne: false } };
+    const products = db.collection<ProductDoc>("products");
+    const result = imageUrl === ""
+      ? await products.updateOne(filter, {
+          $set: setFields,
+          $unset: { image: "" },
+        })
+      : await products.updateOne(filter, { $set: setFields });
+
+    if (result.matchedCount === 0) {
+      throw new Error("Produit introuvable ou supprimé.");
+    }
+
+    return { ok: true };
   });
 
 export const deleteProduct = createServerFn({ method: "POST" })

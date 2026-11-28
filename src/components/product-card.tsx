@@ -18,7 +18,7 @@ export function ProductTile({
   return (
     <article className="flex flex-col overflow-hidden rounded-lg border border-line bg-surface shadow-[0_1px_0_rgba(28,25,23,0.04)]">
       <Link to="/product/$id" params={{ id: String(product.id) }} className="block">
-        <ProductImage imageUrl={product.imageUrl} imageAlt={product.imageAlt} hue={product.hue} category={product.category} name={product.name} />
+        <ProductImage imageUrl={product.imageUrl} imageAlt={product.imageAlt} productId={product.id} hasUploadedImage={product.hasUploadedImage} hue={product.hue} category={product.category} name={product.name} />
       </Link>
       <div className="flex flex-1 flex-col gap-2 p-3">
         <p className="text-xs uppercase tracking-wide text-muted">{product.brand}</p>

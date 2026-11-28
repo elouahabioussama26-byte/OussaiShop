@@ -102,7 +102,7 @@ function ProductPage() {
       {!product && !error && <p className="mt-6 text-muted">Chargement…</p>}
       {product && (
         <div className="mt-4 grid gap-8 lg:grid-cols-2">
-          <ProductImage imageUrl={product.imageUrl} imageAlt={product.imageAlt} hue={product.hue} category={product.category} name={product.name} large />
+          <ProductImage imageUrl={product.imageUrl} imageAlt={product.imageAlt} productId={product.id} hasUploadedImage={product.hasUploadedImage} hue={product.hue} category={product.category} name={product.name} large />
           <div>
             <p className="text-sm uppercase tracking-wide text-muted">{product.brand}</p>
             <h1 className="mt-1 text-4xl">{product.name}</h1>
