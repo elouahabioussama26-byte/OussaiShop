@@ -131,15 +131,11 @@ export function UserButton() {
         onClick={() => setMenuOpen((open) => !open)}
         className="grid size-10 place-items-center overflow-hidden rounded-full border border-primary-fg/35 bg-primary-fg text-sm font-semibold text-primary shadow-sm transition-[transform,box-shadow] duration-150 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-fg active:scale-[0.96]"
       >
-        {user.profileImageUrl ? (
-          <img
-            src={user.profileImageUrl}
-            alt=""
-            className="size-full object-cover"
-          />
-        ) : (
-          label.charAt(0).toUpperCase()
-        )}
+        <img
+          src="/usms-logo.png"
+          alt="Université Sultan Moulay Slimane"
+          className="size-full bg-white object-contain p-0.5"
+        />
       </button>
 
       {menuOpen && (

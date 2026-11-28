@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import {
   ImagePlus,
@@ -220,6 +220,7 @@ function ProductFields({
 }
 
 function AdminPage() {
+  const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState<AdminTab>("add");
   const [allowed, setAllowed] = useState<boolean | null>(null);
   const [products, setProducts] = useState<ProductCard[] | null>(null);
@@ -304,10 +305,7 @@ function AdminPage() {
     setMessage("");
     try {
       await createProduct({ data: formAdd });
-      await refreshProducts();
-      setFormAdd(emptyForm);
-      setAddImageError("");
-      setMessage("Produit ajouté et enregistré dans MongoDB.");
+      await navigate({ to: "/shop" });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Ajout du produit impossible.");
     } finally {
@@ -341,15 +339,7 @@ function AdminPage() {
           productId: selectedProduct.id,
         },
       });
-      setMessage("Les modifications ont été enregistrées dans MongoDB.");
-
-      try {
-        const items = await refreshProducts();
-        const savedProduct = items.find((product) => product.id === selectedProduct.id);
-        if (savedProduct) setFormEdit(toForm(savedProduct));
-      } catch {
-        setError("Le produit a bien été enregistré, mais le catalogue n'a pas pu être actualisé. Cliquez sur « Recharger les produits ».");
-      }
+      await navigate({ to: "/shop" });
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err) || "Modification impossible.");
     } finally {
@@ -364,12 +354,7 @@ function AdminPage() {
     setMessage("");
     try {
       await deleteProduct({ data: { productId: product.id } });
-      setProducts((current) => current?.filter((item) => item.id !== product.id) ?? null);
-      if (selectedProductId === product.id) {
-        setSelectedProductId("");
-        setFormEdit(emptyForm);
-      }
-      setMessage(`« ${product.name} » a été retiré du catalogue MongoDB.`);
+      await navigate({ to: "/shop" });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Suppression impossible.");
     } finally {
