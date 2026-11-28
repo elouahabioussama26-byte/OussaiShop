@@ -211,13 +211,21 @@ async function applyProjection(
       );
       return;
 
-    case "review_deleted":
-      await upsertLatestState(
-        db.collection<ReviewProjection>("reviews"),
-        event,
-        { isDeleted: true },
+    case "review_deleted": {
+      const reviews = db.collection<ReviewProjection>("reviews");
+      await upsertLatestState(reviews, event, { isDeleted: true });
+      // Keep the ordering tombstone, but remove the current review text/rating.
+      await reviews.updateOne(
+        {
+          userId: event.user_id,
+          productId: event.product_id,
+          lastEventId: event.event_id,
+          isDeleted: true,
+        },
+        { $unset: { rating: "", comment: "" } },
       );
       return;
+    }
   }
 }
 
