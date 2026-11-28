@@ -11,6 +11,17 @@ function Login() {
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
 
+  async function onOAuthSignIn(providerId: string) {
+    setError("");
+    setPending(true);
+    try {
+      await signIn(providerId, { callbackURL: "/shop" });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Connexion avec ce fournisseur impossible.");
+      setPending(false);
+    }
+  }
+
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError("");
@@ -73,8 +84,9 @@ function Login() {
                 <button
                   key={p.providerId}
                   type="button"
-                  onClick={() => signIn(p.providerId, { callbackURL: "/shop" })}
-                  className="min-h-11 w-full rounded-md border border-line bg-surface hover:bg-bg"
+                  onClick={() => void onOAuthSignIn(p.providerId)}
+                  disabled={pending}
+                  className="min-h-11 w-full rounded-md border border-line bg-surface hover:bg-bg disabled:opacity-60"
                 >
                   Continuer avec {p.label}
                 </button>
