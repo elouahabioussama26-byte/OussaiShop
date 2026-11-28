@@ -57,57 +57,57 @@ function Register() {
           <p className="mt-6 text-sm text-muted">L'inscription est désactivée.</p>
         ) : (
           <>
-          <form onSubmit={onSubmit} className="mt-6 space-y-3">
-            <label className="block text-sm">
-              Nom
-              <input
-                required
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                className="mt-1 w-full rounded-md border border-line bg-bg px-3 py-2.5 outline-none focus:border-primary"
-              />
-            </label>
-            <label className="block text-sm">
-              E-mail
-              <input
-                required
-                type="email"
-                autoComplete="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                className="mt-1 w-full rounded-md border border-line bg-bg px-3 py-2.5 outline-none focus:border-primary"
-              />
-            </label>
-            <label className="block text-sm">
-              Mot de passe
-              <input
-                required
-                type="password"
-                autoComplete="new-password"
-                minLength={8}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                className="mt-1 w-full rounded-md border border-line bg-bg px-3 py-2.5 outline-none focus:border-primary"
-              />
-            </label>
-            {error && <p className="text-sm text-danger">{error}</p>}
+            <form onSubmit={onSubmit} className="mt-6 space-y-3">
+              <label className="block text-sm">
+                Nom
+                <input
+                  required
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  className="mt-1 w-full rounded-md border border-line bg-bg px-3 py-2.5 outline-none focus:border-primary"
+                />
+              </label>
+              <label className="block text-sm">
+                E-mail
+                <input
+                  required
+                  type="email"
+                  autoComplete="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  className="mt-1 w-full rounded-md border border-line bg-bg px-3 py-2.5 outline-none focus:border-primary"
+                />
+              </label>
+              <label className="block text-sm">
+                Mot de passe
+                <input
+                  required
+                  type="password"
+                  autoComplete="new-password"
+                  minLength={8}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  className="mt-1 w-full rounded-md border border-line bg-bg px-3 py-2.5 outline-none focus:border-primary"
+                />
+              </label>
+              {error && <p className="text-sm text-danger">{error}</p>}
+              <button
+                type="submit"
+                disabled={pending}
+                className="min-h-11 w-full rounded-md bg-primary text-primary-fg disabled:opacity-60"
+              >
+                {pending ? "Création…" : "S'inscrire"}
+              </button>
+            </form>
+            <div className="my-5 h-px bg-line" />
             <button
-              type="submit"
+              type="button"
+              onClick={() => void onGoogleSignIn()}
               disabled={pending}
-              className="min-h-11 w-full rounded-md bg-primary text-primary-fg disabled:opacity-60"
+              className="min-h-11 w-full rounded-md border border-line bg-surface hover:bg-bg disabled:opacity-60"
             >
-              {pending ? "Création…" : "S'inscrire"}
+              {pending ? "Connexion…" : "Continuer avec Google"}
             </button>
-          </form>
-          <div className="my-5 h-px bg-line" />
-          <button
-            type="button"
-            onClick={() => void onGoogleSignIn()}
-            disabled={pending}
-            className="min-h-11 w-full rounded-md border border-line bg-surface hover:bg-bg disabled:opacity-60"
-          >
-            {pending ? "Connexion…" : "Continuer avec Google"}
-          </button>
           </>
         )}
         <p className="mt-5 text-sm text-muted">
