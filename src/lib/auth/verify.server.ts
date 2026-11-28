@@ -2,9 +2,8 @@ import { getRequest } from "@tanstack/react-start/server";
 import { gateIdentityEnabled } from "./gate-identity.server";
 import { auth, authConfigured } from "./server";
 
-const databaseConfigured = Boolean(
-  process.env.MONGODB_URI?.trim() || process.env.DATABASE_URL?.trim(),
-);
+// MongoDB is always configured explicitly or through the local Docker default.
+const databaseConfigured = true;
 
 export { authConfigured };
 

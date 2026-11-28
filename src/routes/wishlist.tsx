@@ -22,7 +22,7 @@ function WishlistPage() {
     setItems((prev) => prev?.filter((p) => p.id !== id) ?? null);
   }
 
-  async function onCart(id: number, qty: number) {
+  async function onCart(id: string, qty: number) {
     const res = await setCartQty({ data: { productId: id, qty } });
     setItems((prev) => prev?.map((p) => (p.id === id ? { ...p, cartQty: res.qty } : p)) ?? null);
   }

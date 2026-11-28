@@ -13,7 +13,7 @@ export function ProductTile({
   product: ProductCard;
   busy?: boolean;
   onWish: (id: string) => void;
-  onCart: (id: number, qty: number) => void;
+  onCart: (id: string, qty: number) => void;
 }) {
   return (
     <article className="flex flex-col overflow-hidden rounded-lg border border-line bg-surface shadow-[0_1px_0_rgba(28,25,23,0.04)]">

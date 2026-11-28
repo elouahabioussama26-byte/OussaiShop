@@ -128,8 +128,7 @@ async function ensureProfileRecord(
   const profiles = db.collection<ProfileDoc>("profiles");
   const existing = await profiles.findOne({ _id: identity.userId });
   const isAllowlistedAdmin = adminEmailAllowlist.has(email);
-  const role =
-    isAllowlistedAdmin || existing?.role === "admin" ? "admin" : "customer";
+  const role = isAllowlistedAdmin ? "admin" : "customer";
   const displayName =
     requestedName?.trim().slice(0, 80) ||
     identity.userName?.trim() ||
