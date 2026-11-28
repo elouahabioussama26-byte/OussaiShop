@@ -62,7 +62,7 @@ Products are independent documents. A product can be referenced by many users an
 }
 ~~~
 
-The demo catalogue contains 200 products: 50 each in Sport, Maison, Mode and Électronique. Each seeded product stores an image object (`image.url` and `image.alt`) in its MongoDB document. Records are inserted or refreshed idempotently by their unique `seedKey` during database initialization. Image files are served by Unsplash; MongoDB stores their URL and alt text. Products created from the admin page continue to use the existing fallback artwork until an image is added.
+The demo catalogue contains 200 products: 50 each in Sport, Maison, Mode and Électronique. Each seeded product stores an image object (`image.url` and `image.alt`) in its MongoDB document. Records are inserted or refreshed idempotently by their unique `seedKey` during database initialization. Image files are served by Unsplash; MongoDB stores their URL and alt text. Products created from the admin page continue to use the existing fallback artwork until an image is added. An administrator can remove a product from the active catalogue; the server sets `isActive: false` instead of physically deleting the document, preserving references from carts, wishlists and interaction history. The demo seed does not reactivate products marked inactive.
 
 ### wishlists — current favourite state
 
@@ -114,7 +114,7 @@ One document represents the latest review of one product by one user.
 }
 ~~~
 
-A unique index on userId + productId enforces one current review per customer and product. A later submission updates the current review. The event history still retains both the creation and update actions.
+A unique index on userId + productId enforces one current review per customer and product. A later submission updates the current review. The event history still retains creation, update and deletion actions. When its owner deletes a review, the projection is retained as a tombstone with `isDeleted: true`; product review lists and rating aggregates exclude it. Keeping the tombstone and ordering it by `updatedAt` / `lastEventId` prevents an older pending event from restoring the deleted review.
 
 ### interaction_events — append-only interaction history and NiFi outbox
 
