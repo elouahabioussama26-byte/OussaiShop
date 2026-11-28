@@ -89,7 +89,7 @@ function ProductFields({
   currentProduct,
 }: {
   form: ProductFormState;
-  onChange: (field: keyof ProductFormState, value: string | number | undefined) => void;
+  onChange: <K extends keyof ProductFormState>(field: K, value: ProductFormState[K]) => void;
   onImageFile: (file?: File) => void;
   imageError: string;
   currentProduct?: ProductCard;
@@ -109,7 +109,7 @@ function ProductFields({
         <input required value={form.brand} onChange={(e) => onChange("brand", e.target.value)} className={input} maxLength={40} />
       </Field>
       <Field label="Catégorie">
-        <select value={form.category} onChange={(e) => onChange("category", e.target.value)} className={input}>
+        <select value={form.category} onChange={(e) => onChange("category", e.target.value as Category)} className={input}>
           {["Sport", "Maison", "Électronique", "Mode"].map((category) => (
             <option key={category} value={category}>{category}</option>
           ))}
@@ -140,7 +140,7 @@ function ProductFields({
         </Field>
       </div>
       <Field label="Couleur de la vignette">
-        <select value={form.hue} onChange={(e) => onChange("hue", e.target.value)} className={input}>
+        <select value={form.hue} onChange={(e) => onChange("hue", e.target.value as Hue)} className={input}>
           <option value="forest">Vert</option>
           <option value="sand">Sable</option>
           <option value="ink">Encre</option>
@@ -357,12 +357,23 @@ function AdminPage() {
     }
   }
 
-  const updateAddField = (field: keyof ProductFormState, value: string | number | undefined) => {
-    setFormAdd((current) => ({ ...current, [field]: value }));
-  };
-  const updateEditField = (field: keyof ProductFormState, value: string | number | undefined) => {
-    setFormEdit((current) => ({ ...current, [field]: value }));
-  };
+  function updateFormField<K extends keyof ProductFormState>(
+    setter: React.Dispatch<React.SetStateAction<ProductFormState>>,
+    field: K,
+    value: ProductFormState[K],
+  ) {
+    setter((current) => ({ ...current, [field]: value }));
+  }
+
+  const updateAddField = <K extends keyof ProductFormState>(
+    field: K,
+    value: ProductFormState[K],
+  ) => updateFormField(setFormAdd, field, value);
+
+  const updateEditField = <K extends keyof ProductFormState>(
+    field: K,
+    value: ProductFormState[K],
+  ) => updateFormField(setFormEdit, field, value);
 
   return (
     <ShopShell title="Administration du catalogue">
