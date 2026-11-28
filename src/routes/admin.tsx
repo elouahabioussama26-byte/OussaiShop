@@ -243,9 +243,15 @@ function AdminPage() {
         if (cancelled) return;
         const isAdmin = profile.role === "admin";
         setAllowed(isAdmin);
-        if (isAdmin) {
+        if (!isAdmin) return;
+
+        try {
           const items = await listProducts();
           if (!cancelled) setProducts(items);
+        } catch (err) {
+          if (!cancelled) {
+            setError(err instanceof Error ? err.message : "Chargement du catalogue impossible.");
+          }
         }
       } catch {
         if (!cancelled) setAllowed(false);
