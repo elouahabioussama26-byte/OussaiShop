@@ -1,23 +1,6 @@
 import "dotenv/config";
 import { MongoClient, ObjectId } from "mongodb";
 
-type StoredInteractionEvent = {
-  _id: ObjectId;
-  event_id: string;
-  schema_version: number;
-  event_type: string;
-  event_timestamp: Date;
-  user_id: string;
-  product_id: ObjectId;
-  product: {
-    name: string;
-    brand: string;
-    category: string;
-    price_cents: number;
-  };
-  properties: Record<string, unknown>;
-};
-
 const mongoUri =
   process.env.MONGODB_URI?.trim() || "mongodb://127.0.0.1:27017";
 const databaseName = process.env.MONGODB_DB?.trim() || "oussaishop";
@@ -41,7 +24,7 @@ const client = new MongoClient(mongoUri, {
   maxPoolSize: 2,
 });
 
-function toNifiPayload(event: StoredInteractionEvent) {
+function toNifiPayload(event) {
   return {
     event_id: event.event_id,
     schema_version: event.schema_version,
@@ -57,7 +40,7 @@ function toNifiPayload(event: StoredInteractionEvent) {
 async function main() {
   await client.connect();
   const db = client.db(databaseName);
-  const events = db.collection<StoredInteractionEvent>("interaction_events");
+  const events = db.collection("interaction_events");
 
   const pending = await events
     .find({
@@ -122,7 +105,7 @@ async function main() {
 }
 
 main()
-  .catch((error: unknown) => {
+  .catch((error) => {
     console.error("[nifi] dispatcher failed:", error);
     process.exitCode = 1;
   })

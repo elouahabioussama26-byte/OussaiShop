@@ -425,6 +425,7 @@ export const toggleWishlist = createServerFn({ method: "POST" })
     const productId = new ObjectId(data.productId);
     const product = await requireActiveProduct(productId);
     const db = await getMongoDb();
+    await replayPendingInteractionProjections(db);
     const wishlists = db.collection<WishlistDoc>("wishlists");
     const existing = await wishlists.findOne({
       userId: context.userId,
@@ -454,6 +455,7 @@ export const setCartQty = createServerFn({ method: "POST" })
     const productId = new ObjectId(data.productId);
     const product = await requireActiveProduct(productId);
     const db = await getMongoDb();
+    await replayPendingInteractionProjections(db);
     const cartItems = db.collection<CartDoc>("cart_items");
     const existing = await cartItems.findOne({
       userId: context.userId,
@@ -501,6 +503,7 @@ export const saveReview = createServerFn({ method: "POST" })
     const productId = new ObjectId(data.productId);
     const product = await requireActiveProduct(productId);
     const db = await getMongoDb();
+    await replayPendingInteractionProjections(db);
     const existing = await db.collection<ReviewDoc>("reviews").findOne({
       userId: context.userId,
       productId,
