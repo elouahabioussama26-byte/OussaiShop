@@ -23,14 +23,9 @@ function AdminPage() {
   const [error, setError] = useState("");
 
   useEffect(() => {
-    getProfile().then((p) => {
-      if (!p) return;
-      if (p.role !== "admin") {
-        setAllowed(false);
-        return;
-      }
-      setAllowed(true);
-    });
+    getProfile()
+      .then((profile) => setAllowed(profile.role === "admin"))
+      .catch(() => setAllowed(false));
   }, []);
 
   async function onSubmit(e: React.FormEvent) {
@@ -41,7 +36,7 @@ function AdminPage() {
       const res = await createProduct({ data: form });
       setMessage("Produit publié.");
       setForm(empty);
-      await navigate({ to: "/product/$id", params: { id: String(res.id) } });
+      await navigate({ to: "/product/$id", params: { id: res.id } });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Publication impossible.");
     }
@@ -52,7 +47,7 @@ function AdminPage() {
       {allowed === null && <p className="text-muted">Vérification du compte…</p>}
       {allowed === false && (
         <p className="max-w-lg text-muted">
-          Cet espace est réservé à l'administrateur. Inscrivez-vous avec le code OUSSAI-ADMIN pour publier des produits.
+          Cet espace est réservé aux comptes administrateurs autorisés.
         </p>
       )}
       {allowed && (
@@ -69,8 +64,8 @@ function AdminPage() {
               onChange={(e) => setForm({ ...form, category: e.target.value as typeof form.category })}
               className={input}
             >
-              {["Sport", "Maison", "Électronique", "Mode"].map((c) => (
-                <option key={c}>{c}</option>
+              {["Sport", "Maison", "Électronique", "Mode"].map((category) => (
+                <option key={category}>{category}</option>
               ))}
             </select>
           </Field>

@@ -16,7 +16,7 @@ function CartPage() {
     reload();
   }, []);
 
-  async function change(id: number, qty: number) {
+  async function change(id: string, qty: number) {
     await setCartQty({ data: { productId: id, qty } });
     reload();
   }
