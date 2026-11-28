@@ -245,7 +245,7 @@ The application has one pre-provisioned administrator account. Public registrati
 - The local standalone MongoDB instance is used without multi-document transactions. The event log is the durable interaction record; the shop collections are query-friendly current-state projections.
 - HDFS, NiFi, Pig/Spark, Hive, MapReduce and Spark MLlib remain separate pipeline components; they are not run inside the e-commerce application.
 
-Google sign-in is federated through the Grok OAuth broker. The baked preview OAuth client accepts the live-preview callback hosts (`*.grok-sandbox.com`); local `localhost:8080` testing needs a broker client configured for that callback and its server-side `GROK_AUTH_CLIENT_ID` / `GROK_AUTH_CLIENT_SECRET` values. Adding a Google button to the registration page does not bypass that broker allowlist.
+Google sign-in is federated through the Grok OAuth broker. The baked preview OAuth client accepts the live-preview callback hosts (`*.grok-sandbox.com`); local `localhost:8080` testing needs a broker client configured for the exact callback `http://127.0.0.1:8080/api/auth/oauth2/callback/grok-google` and its server-side `GROK_AUTH_CLIENT_ID` / `GROK_AUTH_CLIENT_SECRET` values. Adding a Google button to the registration page does not bypass that broker allowlist.
 
 ## 8. Local setup
 
