@@ -46,6 +46,19 @@ One profile per authenticated Better Auth user. The profile document uses the ve
 
 The client cannot submit a role. The first authenticated account that supplies the server-configured `ADMIN_BOOTSTRAP_TOKEN` can atomically claim the one-time administrator bootstrap. The SHA-256 token digest and consumption timestamp are stored in `app_settings`; subsequent attempts cannot create another administrator through registration. The token itself is never stored in MongoDB.
 
+### `app_settings`
+
+Stores the one-time administrator bootstrap digest and consumption record. The bootstrap token is never stored in plaintext:
+
+```js
+{
+  _id: "admin_bootstrap",
+  secretHash: "<sha256-hex-digest>",
+  usedAt: ISODate(),
+  usedBy: "better-auth-user-id"
+}
+```
+
 ### `products`
 
 Products are independent documents so the shop can filter and sort the catalogue without embedding an unbounded product list in a user document.
