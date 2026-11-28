@@ -230,24 +230,32 @@ The application creates these indexes when it initializes MongoDB:
 
 The old product_views collection is retained for compatibility with records created by the earlier prototype. New product-view events are stored in interaction_events and view totals are read from that event history.
 
-## 7. Security and scope
+## 7. Administrator account and security
 
-- All user interactions run through Better Auth session middleware.
-- user_id comes from the verified server session.
-- Customers can modify only their own wishlist, cart and review.
-- Product stock and input fields are validated on the server.
+The application has one pre-provisioned administrator account. Public registration creates customer accounts only; the registration form has no administrator key or role field.
+
+- Configure `ADMIN_EMAIL`, `ADMIN_PASSWORD` and `ADMIN_NAME` in the private local `.env` file.
+- Start the app, then run `npm run admin:seed` in another terminal. The script creates the Better Auth email/password account if it does not exist. If the email already exists, it first verifies the supplied password through Better Auth before assigning admin privileges.
+- The script stores the administrator's Better Auth user ID in `app_settings` under `admin_account`. A profile is an admin only when its authenticated user ID matches this server-side record. An email address or client request cannot grant the role.
+- The seeding command is idempotent for the configured administrator. It does not print or store the password in MongoDB; Better Auth stores the password credential using its normal password-hashing implementation.
+- Keep `.env` out of Git. Do not use a public/shared password: set a unique password and change it if it has been exposed.
+- All shop actions run through Better Auth session middleware. `user_id` comes from the verified server session, customers can modify only their own wishlist/cart/review, and product stock/input fields are validated on the server.
 - Admin product creation remains protected by the server-side role check.
+- The old `ADMIN_BOOTSTRAP_TOKEN` / `admin_bootstrap` mechanism is no longer used; the seed script removes its old settings record after successful provisioning.
 - The local standalone MongoDB instance is used without multi-document transactions. The event log is the durable interaction record; the shop collections are query-friendly current-state projections.
 - HDFS, NiFi, Pig/Spark, Hive, MapReduce and Spark MLlib remain separate pipeline components; they are not run inside the e-commerce application.
+
+Google sign-in is federated through the Grok OAuth broker. The baked preview OAuth client accepts the live-preview callback hosts (`*.grok-sandbox.com`); local `localhost:8080` testing needs a broker client configured for that callback and its server-side `GROK_AUTH_CLIENT_ID` / `GROK_AUTH_CLIENT_SECRET` values. Adding a Google button to the registration page does not bypass that broker allowlist.
 
 ## 8. Local setup
 
 1. Ensure the Docker MongoDB container publishes port 27017.
-2. Copy .env.example to .env; keep the local MongoDB URI and set private secrets.
-3. Set NIFI_INGEST_URL only after configuring the NiFi ListenHTTP processor.
-4. Run npm install if dependencies have changed.
-5. Start the app with npm run dev.
-6. Use the product detail, favourites, cart and review actions; inspect the new documents with:
+2. Copy `.env.example` to `.env`, keep the local MongoDB URI, and set a private `ADMIN_PASSWORD`.
+3. Set `NIFI_INGEST_URL` only after configuring the NiFi ListenHTTP processor.
+4. Run `npm install` if dependencies have changed.
+5. Start the app with `npm run dev`.
+6. In a second terminal, run `npm run admin:seed` once to provision the fixed administrator account.
+7. Use the product detail, favourites, cart and review actions; inspect the new documents with:
 
 ~~~javascript
 use oussaishop
