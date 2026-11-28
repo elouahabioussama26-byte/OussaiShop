@@ -10,7 +10,6 @@ function Register() {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [adminCode, setAdminCode] = useState("");
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
 
@@ -30,9 +29,9 @@ function Register() {
       return;
     }
     try {
-      await ensureProfile({ data: { displayName: name, adminCode } });
+      await ensureProfile({ data: { displayName: name } });
     } catch {
-      /* profile is created again on the shop */
+      /* The profile is created lazily on the next authenticated request. */
     }
     setPending(false);
     await navigate({ to: "/shop" });
@@ -79,17 +78,8 @@ function Register() {
                 className="mt-1 w-full rounded-md border border-line bg-bg px-3 py-2.5 outline-none focus:border-primary"
               />
             </label>
-            <label className="block text-sm">
-              Code administrateur <span className="text-muted">(facultatif)</span>
-              <input
-                value={adminCode}
-                onChange={(e) => setAdminCode(e.target.value)}
-                placeholder="OUSSAI-ADMIN"
-                className="mt-1 w-full rounded-md border border-line bg-bg px-3 py-2.5 outline-none focus:border-primary"
-              />
-            </label>
             <p className="text-xs text-muted">
-              Laissez le code vide pour un compte client. Le code <span className="font-medium text-ink">OUSSAI-ADMIN</span> ouvre l'espace de publication des produits.
+              Les droits administrateur sont attribués aux adresses autorisées côté serveur.
             </p>
             {error && <p className="text-sm text-danger">{error}</p>}
             <button

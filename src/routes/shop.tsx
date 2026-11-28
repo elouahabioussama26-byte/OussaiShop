@@ -30,7 +30,7 @@ function ShopPage() {
     return okCat && okQ;
   });
 
-  async function onWish(id: number) {
+  async function onWish(id: string) {
     setBusy(true);
     try {
       const res = await toggleWishlist({ data: { productId: id } });

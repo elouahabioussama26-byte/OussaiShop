@@ -25,7 +25,7 @@ function ProductPage() {
   const [busy, setBusy] = useState(false);
 
   async function load() {
-    const data = await getProduct({ data: { productId: Number(id) } });
+    const data = await getProduct({ data: { productId: id } });
     if (!data) {
       setError("Produit introuvable.");
       return;

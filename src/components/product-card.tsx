@@ -12,7 +12,7 @@ export function ProductTile({
 }: {
   product: ProductCard;
   busy?: boolean;
-  onWish: (id: number) => void;
+  onWish: (id: string) => void;
   onCart: (id: number, qty: number) => void;
 }) {
   return (
