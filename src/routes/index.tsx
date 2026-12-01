@@ -56,7 +56,7 @@ function Home() {
           <Link to="/" className="flex min-w-0 items-center gap-3">
             <span className="grid size-10 shrink-0 place-items-center overflow-hidden rounded-xl bg-surface shadow-sm">
               <img
-                src="/oussai-shop-mark.svg"
+                src="/oussai-shop-mark.webp"
                 alt=""
                 aria-hidden="true"
                 className="size-full object-contain"
