@@ -236,7 +236,9 @@ export const deleteManagedUser = createServerFn({ method: "POST" })
       db.collection("wishlists").deleteMany({ userId: data.userId }),
       db.collection("cart_items").deleteMany({ userId: data.userId }),
       db.collection("product_views").deleteMany({ userId: data.userId }),
-      db.collection("verification").deleteMany({ identifier: target.email }),
+      ...(target.email
+        ? [db.collection("verification").deleteMany({ identifier: target.email })]
+        : []),
       db.collection("reviews").updateMany(
         { userId: data.userId, isDeleted: { $ne: true } },
         { $set: { isDeleted: true, updatedAt: now } },
