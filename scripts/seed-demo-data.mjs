@@ -334,7 +334,7 @@ async function main() {
   console.log(`Base cible: ${DATABASE_NAME}`);
   console.log("Comptes de test: 10 comptes client, emails @oussai-demo.test");
   console.log("Catalogue: 400 produits (100 Sport, 100 Maison, 100 Électronique, 100 Mode)");
-  console.log("Interactions synthétiques: 360 événements environ.");
+  console.log("Interactions synthétiques: 360 événements.");
   console.log("Collections qui seront vidées:", COLLECTIONS_TO_CLEAR.join(", "));
   console.log("Collections protégées: user, session, account, verification, profiles, app_settings.");
   console.log("Les documents seront supprimés avec deleteMany; les collections et index seront conservés.");
