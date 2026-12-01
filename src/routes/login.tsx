@@ -35,6 +35,7 @@ function Login() {
           <ArrowLeft className="size-4" />
           Retour à l'accueil
         </Link>
+
         <section className="rounded-xl border border-line bg-surface p-6 shadow-sm sm:p-8">
           <div className="mb-5 flex justify-center">
             <img
@@ -43,12 +44,15 @@ function Login() {
               className="h-auto w-56 max-w-full object-contain"
             />
           </div>
+
           <h1 className="text-3xl">Connexion</h1>
-        <p className="mt-1 text-sm text-muted">Retrouvez votre catalogue, vos favoris et votre panier.</p>
-        {!authEnabled ? (
-          <p className="mt-6 text-sm text-muted">La connexion est désactivée.</p>
-        ) : (
-          <>
+          <p className="mt-1 text-sm text-muted">
+            Retrouvez votre catalogue, vos favoris et votre panier.
+          </p>
+
+          {!authEnabled ? (
+            <p className="mt-6 text-sm text-muted">La connexion est désactivée.</p>
+          ) : (
             <form onSubmit={onSubmit} className="mt-6 space-y-3">
               <label className="block text-sm">
                 E-mail
@@ -82,14 +86,14 @@ function Login() {
                 {pending ? "Connexion…" : "Se connecter"}
               </button>
             </form>
-          </>
-        )}
+          )}
+
           <p className="mt-5 text-sm text-muted">
-          Pas encore de compte ?{" "}
-          <Link to="/register" className="text-primary underline">
-            Créer un compte
-          </Link>
-        </p>
+            Pas encore de compte?{" "}
+            <Link to="/register" className="text-primary underline">
+              Créer un compte
+            </Link>
+          </p>
         </section>
       </div>
     </main>
