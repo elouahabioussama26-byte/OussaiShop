@@ -5,6 +5,45 @@ import { RedirectToSignIn, UserButton } from "@/lib/auth/gates";
 import { useCurrentUserState } from "@/lib/auth/use-current-user";
 import { ensureProfile, getProfile, type Profile } from "@/lib/shop.functions";
 
+function ShopBrand({ to = "/shop" }: { to?: "/" | "/shop" }) {
+  return (
+    <Link
+      to={to}
+      className="mr-auto inline-flex min-w-0 items-center gap-2 font-display text-xl text-primary-fg"
+    >
+      <span className="grid size-10 shrink-0 place-items-center overflow-hidden rounded-lg bg-white p-0.5 shadow-sm">
+        <img
+          src="/oussai-shop-mark.webp"
+          alt=""
+          aria-hidden="true"
+          className="size-full object-contain"
+        />
+      </span>
+      <span>OussaiShop</span>
+    </Link>
+  );
+}
+
+function PublicBrandBar() {
+  return (
+    <header className="sticky top-0 z-20 border-b border-line bg-surface/95 shadow-sm backdrop-blur-md">
+      <div className="mx-auto flex max-w-6xl items-center px-4 py-3">
+        <Link to="/" className="inline-flex items-center gap-2 font-display text-xl text-primary">
+          <span className="grid size-10 shrink-0 place-items-center overflow-hidden rounded-lg bg-white p-0.5 shadow-sm">
+            <img
+              src="/oussai-shop-mark.webp"
+              alt=""
+              aria-hidden="true"
+              className="size-full object-contain"
+            />
+          </span>
+          <span>OussaiShop</span>
+        </Link>
+      </div>
+    </header>
+  );
+}
+
 export function ShopShell({
   children,
   title,
@@ -31,32 +70,30 @@ export function ShopShell({
   if (isPending) {
     return (
       <div className="min-h-screen bg-bg">
+        <PublicBrandBar />
         <div className="mx-auto max-w-6xl px-4 py-8">
           <div className="h-10 w-40 animate-pulse rounded-md bg-line" />
         </div>
       </div>
     );
   }
-  if (!user) return <img src="/oussai-cart.svg" alt="" aria-hidden="true" className="h-8 w-8 shrink-0 object-contain" />;
+
+  if (!user) {
+    return (
+      <div className="min-h-screen bg-bg">
+        <PublicBrandBar />
+        <div className="mx-auto max-w-6xl px-4 py-8">
+          <RedirectToSignIn />
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-bg text-ink">
       <header className="sticky top-0 z-20 border-b border-primary/20 bg-primary text-primary-fg shadow-sm">
         <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3">
-          <Link
-            to="/shop"
-            className="mr-auto flex items-center gap-2 font-display text-xl text-primary-fg"
-          >
-            <span className="grid size-9 shrink-0 place-items-center overflow-hidden rounded-lg bg-primary-fg p-0.5 shadow-sm">
-              <img
-                src="/oussai-shop-mark.webp"
-                alt=""
-                aria-hidden="true"
-                className="size-full object-contain"
-              />
-            </span>
-            <span>OussaiShop</span>
-          </Link>
+          <ShopBrand />
           <nav className="flex items-center gap-1 text-sm">
             <Link
               to="/shop"
