@@ -44,6 +44,25 @@ export type Profile = {
   email: string;
 };
 
+type RecommendationRunDoc = {
+  userId: string;
+  runDate: string;
+  modelVersion: string;
+  generatedAt: Date;
+  recommendations: Array<{
+    productId: string;
+    score: number;
+    rank: number;
+  }>;
+};
+
+export type RecommendedProductsResult = {
+  products: ProductCard[];
+  source: "als" | "popular";
+  runDate: string | null;
+  modelVersion: string | null;
+};
+
 type ProductDoc = {
   _id: ObjectId;
   name: string;
@@ -663,5 +682,84 @@ export const listMine = createServerFn({ method: "GET" })
     return {
       wishlist: products.filter((product) => product.wished),
       cart: products.filter((product) => product.cartQty > 0),
+    };
+  });
+
+/**
+ * Return the latest ALS recommendations for the authenticated user.
+ * Product details are always reloaded from the active MongoDB catalogue;
+ * stale/deleted products and products the user has since interacted with
+ * are excluded. If no usable ALS row exists, use a popularity fallback.
+ */
+export const getRecommendedProducts = createServerFn({ method: "GET" })
+  .middleware([authMiddleware])
+  .handler(async ({ context }): Promise<RecommendedProductsResult> => {
+    const db = await getMongoDb();
+    const recommendationRuns = db.collection<RecommendationRunDoc>(
+      "user_recommendations",
+    );
+
+    const latestRun = await recommendationRuns
+      .find({ userId: context.userId })
+      .sort({ runDate: -1, generatedAt: -1 })
+      .limit(1)
+      .next();
+
+    const [catalogue, interactedValues] = await Promise.all([
+      loadProductCards(context.userId),
+      db.collection("interaction_events").distinct("product_id", {
+        user_id: context.userId,
+      }),
+    ]);
+
+    const catalogueById = new Map(
+      catalogue.map((product) => [product.id, product]),
+    );
+    const interactedIds = new Set(
+      interactedValues.map((value) =>
+        value instanceof ObjectId ? value.toHexString() : String(value),
+      ),
+    );
+
+    const personalized = (latestRun?.recommendations ?? [])
+      .slice()
+      .sort((a, b) => a.rank - b.rank)
+      .filter((recommendation) =>
+        ObjectId.isValid(recommendation.productId) &&
+        !interactedIds.has(recommendation.productId),
+      )
+      .map((recommendation) => catalogueById.get(recommendation.productId))
+      .filter((product): product is ProductCard => Boolean(product))
+      .slice(0, 10);
+
+    if (personalized.length > 0) {
+      return {
+        products: personalized,
+        source: "als",
+        runDate: latestRun?.runDate ?? null,
+        modelVersion: latestRun?.modelVersion ?? null,
+      };
+    }
+
+    const popularityOrder = (a: ProductCard, b: ProductCard) =>
+      b.viewCount - a.viewCount ||
+      b.reviewCount - a.reviewCount ||
+      b.avgRating - a.avgRating ||
+      a.name.localeCompare(b.name, "fr");
+
+    const unseenPopular = catalogue
+      .filter((product) => !interactedIds.has(product.id))
+      .sort(popularityOrder)
+      .slice(0, 10);
+
+    const fallback = unseenPopular.length > 0
+      ? unseenPopular
+      : [...catalogue].sort(popularityOrder).slice(0, 10);
+
+    return {
+      products: fallback,
+      source: "popular",
+      runDate: null,
+      modelVersion: null,
     };
   });
