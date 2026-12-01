@@ -90,6 +90,12 @@ async function ensureDemoUsers(db) {
     let authResult;
 
     if (stored) {
+      // These reserved demo accounts are dedicated to local testing. Unblock a
+      // previous test account before verifying its password through Better Auth.
+      await users.updateOne(
+        { _id: stored._id },
+        { $set: { banned: false }, $unset: { banReason: "" } },
+      );
       // Verify the configured demo password rather than changing an existing account's password.
       authResult = await authRequest("sign-in/email", {
         email: demoUser.email,
