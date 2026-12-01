@@ -143,6 +143,9 @@ const catalogs: CatalogConfig[] = [
     // Men's accessories and folded clothing, photographed flat-lay with no model.
     imageIds: [
       "1761896902115-49793a359daf",
+      "1786280870376-888fa1b03bba",
+      "1714317437445-785581e4ff7a",
+      "1760013531865-89ff324f83a6",
     ],
     descriptions: [
       "Une pièce facile à porter, pensée pour composer des tenues confortables au quotidien.",
