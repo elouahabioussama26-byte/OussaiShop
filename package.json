@@ -21,7 +21,8 @@
     "format": "prettier --write .",
     "events:dispatch": "node scripts/dispatch-nifi-events.mjs",
     "admin:seed": "node scripts/seed-admin.mjs",
-    "seed:demo": "node --experimental-strip-types scripts/seed-demo-data.mjs"
+    "seed:demo": "node --experimental-strip-types scripts/seed-demo-data.mjs",
+    "products:refresh-images": "node --experimental-strip-types scripts/refresh-product-images.mjs"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.5.4",
