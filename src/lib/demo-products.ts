@@ -222,8 +222,8 @@ function productImage(category: DemoProduct["category"], name: string): DemoProd
   const photoIds = productPhotos[group];
   const photoId = photoIds[stablePhotoIndex(name, photoIds.length)];
   return {
-    url: \`https://images.unsplash.com/photo-\${photoId}?auto=format&fit=crop&w=1000&q=82\`,
-    alt: \`Visuel illustratif du produit \${name}, photographie de produit sans modèle humain\`,
+    url: `https://images.unsplash.com/photo-${photoId}?auto=format&fit=crop&w=1000&q=82`,
+    alt: `Visuel illustratif du produit ${name}, photographie de produit sans modèle humain`,
   };
 }
 
