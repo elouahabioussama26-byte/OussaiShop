@@ -55,7 +55,7 @@ const catalogs: CatalogConfig[] = [
     names: [
       "Run Aero 2", "Sac Trail 20 L", "Ballon Match", "Gourde Isotherme",
       "Chaussures Sprint Flex", "Veste Running Wind", "Short Performance",
-      "T-shirt DryFit", "Legging Motion", "Brassière Active", "Tapis Fitness Pro",
+      "T-shirt DryFit Manches Longues", "Pantalon Motion", "Veste Training", "Tapis Fitness Pro",
       "Kettlebell 8 kg", "Corde à sauter Speed", "Bandes élastiques Set",
       "Rouleau de massage", "Sac de sport Urban", "Gants Fitness Grip",
       "Genouillères Support", "Ceinture Running", "Lunettes Sport UV",
@@ -69,12 +69,10 @@ const catalogs: CatalogConfig[] = [
       "Ballon Basketball Pro", "Ballon Volley", "Gants Boxe", "Pattes d'Ours Boxe",
       "Cônes d'Entraînement", "Gilet Réfléchissant",
     ],
+    // Product-only photographs: sports shoes and equipment, no people/models.
     imageIds: [
-      "1542291026-7eec264c27ff", "1534438327276-14e5300c3a48",
-      "1517836357463-d25dfeac3438", "1461896836934-ffe607ba8211",
-      "1571019613454-1cb2f99b2d8b", "1583454110551-21f2fa2afe61",
-      "1518611012118-696072aa579a", "1517963628607-235ccdd5476c",
-      "1599058917212-d750089bc07f", "1593079831268-3381b0db4a77",
+      "1676312834443-06c9ec87c8f7",
+      "1542291026-7eec264c27ff",
     ],
     descriptions: [
       "Un équipement polyvalent pensé pour les entraînements réguliers et les sorties actives.",
@@ -108,12 +106,10 @@ const catalogs: CatalogConfig[] = [
       "Bouteille à Huile", "Boîtes de Conservation", "Organiseur de Tiroir",
       "Coffret Couteaux Cuisine", "Cafetière Espresso",
     ],
+    // Product-only home décor and furniture photographs.
     imageIds: [
-      "1600210492486-724fe5c67fb0", "1600607687939-ce8a6c25118c",
-      "1600585154340-be6161a56a0c", "1616486338812-3dadae4b4ace",
-      "1618221195710-dd6b41faaea6", "1616486029423-aaa4789e8c9a",
-      "1615874694520-474822394e73", "1617104678098-de229db51175",
-      "1600566753086-00f18fb6b3ea", "1600607687920-4e2a09cf159d",
+      "1759722669019-04b59f386fa5",
+      "1597696929736-6d13bed8e6a8",
     ],
     descriptions: [
       "Une pièce facile à intégrer dans votre intérieur, avec des lignes sobres et intemporelles.",
@@ -133,23 +129,20 @@ const catalogs: CatalogConfig[] = [
       "Coupe-vent Côte", "Derby Ville", "T-shirt Essential", "Chemise Oxford",
       "Polo Classic", "Pull Col Rond", "Sweat Minimal", "Veste Denim",
       "Blouson Bomber", "Manteau Long", "Pantalon Chino", "Jean Straight",
-      "Jean Slim", "Jogging Urban", "Short Coton", "Robe Midi", "Robe Chemise",
-      "Jupe Plissée", "Blouse Fluide", "Top Côtelé", "Legging Daily",
+      "Jean Slim", "Jogging Urban", "Pantalon Cargo", "Chemise Manches Longues", "Veste Longue",
+      "Pull Col Montant", "Chemise Flanelle", "Polo Manches Longues", "Pantalon Droit",
       "Veste Tailleur", "Costume Modern", "Chemise Lin", "Cardigan Soft",
       "Gilet Sans Manches", "Écharpe Laine", "Bonnet Côtelé", "Casquette Logo",
       "Ceinture Cuir", "Portefeuille Compact", "Sac Cabas", "Sac Bandoulière",
       "Sac à Dos City", "Sacoche Crossbody", "Baskets Street", "Sneakers Canvas",
-      "Bottines Cuir", "Sandales Cuir", "Mocassins Classic", "Chaussettes Coton Pack",
+      "Bottines Cuir", "Chaussures Ville Cuir", "Mocassins Classic", "Chaussettes Coton Pack",
       "Lunettes Soleil", "Montre Minimal", "Bracelet Acier", "Collier Fin",
       "Boucles d'Oreilles", "Pochette Soirée", "Cravate Soie", "Gants Cuir",
       "Parapluie Compact",
     ],
+    // Men's accessories and folded clothing, photographed flat-lay with no model.
     imageIds: [
-      "1483985988355-763728e1935b", "1490481651871-ab68de25d43d",
-      "1529139574466-a303027c1d8b", "1523381210434-271e8be1f52b",
-      "1503342217505-b0a15ec3261c", "1544441893-675973e31985",
-      "1515886657613-9f3515b0c78f", "1525507119028-ed4c629a60a3",
-      "1434389677669-e08b4cac3105", "1551232864-3f0890e580d9",
+      "1761896902115-49793a359daf",
     ],
     descriptions: [
       "Une pièce facile à porter, pensée pour composer des tenues confortables au quotidien.",
@@ -181,12 +174,11 @@ const catalogs: CatalogConfig[] = [
       "Caméra Action", "Dashcam Auto", "Chargeur Sans Fil",
       "Support Téléphone Voiture", "GPS Vélo", "Imprimante Compacte",
     ],
+    // Stand-alone electronic devices and accessories, no people.
     imageIds: [
-      "1517336714731-489689fd1ca8", "1511707171634-5f897ff02aa9",
-      "1505740420928-5e560c06d30e", "1523275335684-37898b6baf30",
-      "1496181133206-80ce9b88a853", "1525547719571-a2d4ac8945e2",
-      "1546868871-7041f2a55e12", "1592899677977-9c10ca588bbd",
-      "1583394838336-acd977736f90", "1606041008023-472dfb5e530f",
+      "1498049794561-7780e7231661",
+      "1505740420928-5e560c06d30e",
+      "1517336714731-489689fd1ca8",
     ],
     descriptions: [
       "Un accessoire connecté conçu pour simplifier vos usages numériques au quotidien.",
@@ -200,11 +192,18 @@ const catalogs: CatalogConfig[] = [
 
 const hueCycle: DemoProduct["hue"][] = ["forest", "sand", "ink", "clay"];
 
-export const demoProducts: DemoProduct[] = catalogs.flatMap((catalog) =>
-  catalog.names.map((name, index) => {
+export const demoProducts: DemoProduct[] = catalogs.flatMap((catalog) => {
+  // Keep the original catalog and add a second clearly labeled collection
+  // edition so every category contains 100 distinct, stable products.
+  const expandedNames = [
+    ...catalog.names,
+    ...catalog.names.map((name) => `${name} - Série 2`),
+  ];
+
+  return expandedNames.map((name, index) => {
     const seedKey =
       legacySeedKeys[name] ??
-      `demo-${slugify(catalog.category)}-${String(index + 1).padStart(2, "0")}-${slugify(name)}`;
+      `demo-${slugify(catalog.category)}-${String(index + 1).padStart(3, "0")}-${slugify(name)}`;
     const imageId = catalog.imageIds[index % catalog.imageIds.length];
 
     return {
@@ -218,23 +217,23 @@ export const demoProducts: DemoProduct[] = catalogs.flatMap((catalog) =>
       stock: 8 + ((index * 7 + 3) % 53),
       image: {
         url: `https://images.unsplash.com/photo-${imageId}?auto=format&fit=crop&w=1000&q=82`,
-        alt: `Photo illustrative de ${name}`,
+        alt: `Photo produit de ${name}, présenté seul sans modèle humain`,
       },
     };
-  }),
-);
+  });
+});
 
-if (demoProducts.length !== 200) {
-  throw new Error(`Le catalogue doit contenir 200 produits, reçu: ${demoProducts.length}`);
+if (demoProducts.length !== 400) {
+  throw new Error(`Le catalogue doit contenir 400 produits, reçu: ${demoProducts.length}`);
 }
 
 for (const category of ["Sport", "Maison", "Mode", "Électronique"] as const) {
   const count = demoProducts.filter((product) => product.category === category).length;
-  if (count !== 50) {
-    throw new Error(`La catégorie ${category} doit contenir 50 produits, reçu: ${count}`);
+  if (count !== 100) {
+    throw new Error(`La catégorie ${category} doit contenir 100 produits, reçu: ${count}`);
   }
 }
 
-if (new Set(demoProducts.map((product) => product.seedKey)).size !== 200) {
+if (new Set(demoProducts.map((product) => product.seedKey)).size !== 400) {
   throw new Error("Les seedKey du catalogue doivent être uniques.");
 }
