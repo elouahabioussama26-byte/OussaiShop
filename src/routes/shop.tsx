@@ -214,7 +214,7 @@ function ShopPage() {
             key={product.id}
             product={product}
             visualRank={
-              visible.length >= 3 && index < 3 ? (index as 0 | 1 | 2) : null
+              useEditorialLayout && index < 3 ? (index as 0 | 1 | 2) : null
             }
             busy={busy}
             onWish={onWish}
