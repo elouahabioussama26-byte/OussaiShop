@@ -50,6 +50,10 @@ function ShopPage() {
     }
   }
 
+  // Keep the incoming order untouched: a ranking returned by the recommendation
+  // layer will automatically occupy the larger visual positions.
+  const useEditorialLayout = visible.length >= 3;
+
   return (
     <ShopShell title="Produits">
       <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center">
@@ -77,9 +81,18 @@ function ShopPage() {
       {error && <p className="text-danger">{error}</p>}
       {!items && !error && <p className="text-muted">Chargement du catalogue…</p>}
       {items && visible.length === 0 && <p className="text-muted">Aucun produit pour cette recherche.</p>}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {visible.map((product) => (
-          <ProductTile key={product.id} product={product} busy={busy} onWish={onWish} onCart={onCart} />
+      <div className="shop-product-grid">
+        {visible.map((product, index) => (
+          <ProductTile
+            key={product.id}
+            product={product}
+            visualRank={
+              useEditorialLayout && index < 3 ? (index as 0 | 1 | 2) : null
+            }
+            busy={busy}
+            onWish={onWish}
+            onCart={onCart}
+          />
         ))}
       </div>
     </ShopShell>
