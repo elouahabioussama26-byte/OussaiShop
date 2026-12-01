@@ -5,7 +5,6 @@ import {
   Dumbbell,
   House,
   Shirt,
-  ShoppingBag,
 } from "lucide-react";
 import { SignedIn, SignedOut } from "@/lib/auth/gates";
 import { useCurrentUserState } from "@/lib/auth/use-current-user";
@@ -55,8 +54,13 @@ function Home() {
       <header className="sticky top-0 z-30 border-b border-line bg-surface/95 backdrop-blur-md">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3">
           <Link to="/" className="flex min-w-0 items-center gap-3">
-            <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-primary text-primary-fg shadow-sm">
-              <ShoppingBag className="size-5" strokeWidth={1.8} />
+            <span className="grid size-10 shrink-0 place-items-center overflow-hidden rounded-xl bg-surface shadow-sm">
+              <img
+                src="/oussai-shop-mark.svg"
+                alt=""
+                aria-hidden="true"
+                className="size-full object-contain"
+              />
             </span>
             <span className="min-w-0">
               <span className="block font-display text-xl leading-tight text-primary">
