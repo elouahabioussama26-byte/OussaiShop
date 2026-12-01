@@ -1,13 +1,16 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import {
+  Ban,
   ImagePlus,
   Pencil,
   Plus,
   RefreshCw,
   Save,
   Search,
+  ShieldCheck,
   Trash2,
+  Users,
 } from "lucide-react";
 import { ProductImage } from "@/components/product-image";
 import { ShopShell } from "@/components/shop-shell";
@@ -20,6 +23,13 @@ import {
   updateProduct,
   type ProductCard,
 } from "@/lib/shop.functions";
+import {
+  deleteManagedUser,
+  listManagedUsers,
+  setManagedUserBlocked,
+  updateManagedUser,
+  type ManagedUser,
+} from "@/lib/admin-users.functions";
 
 export const Route = createFileRoute("/admin")({ component: AdminPage });
 
@@ -36,7 +46,7 @@ type ProductFormState = {
   // undefined = keep existing image when editing; "" = explicitly remove it.
   imageUrl?: string;
 };
-type AdminTab = "add" | "edit" | "search";
+type AdminTab = "add" | "edit" | "search" | "users";
 
 const emptyForm: ProductFormState = {
   name: "",
@@ -235,6 +245,13 @@ function AdminPage() {
   const [editImageError, setEditImageError] = useState("");
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+  const [managedUsers, setManagedUsers] = useState<ManagedUser[] | null>(null);
+  const [loadingUsers, setLoadingUsers] = useState(false);
+  const [userSearch, setUserSearch] = useState("");
+  const [editingUserId, setEditingUserId] = useState<string | null>(null);
+  const [editUserName, setEditUserName] = useState("");
+  const [editUserEmail, setEditUserEmail] = useState("");
+  const [userActionId, setUserActionId] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -265,6 +282,13 @@ function AdminPage() {
   }, []);
 
   const selectedProduct = products?.find((product) => product.id === selectedProductId) ?? null;
+  const editingUser = managedUsers?.find((user) => user.id === editingUserId) ?? null;
+  const filteredUsers = useMemo(() => {
+    const query = userSearch.trim().toLowerCase();
+    return (managedUsers ?? []).filter((user) =>
+      !query || `${user.displayName} ${user.email}`.toLowerCase().includes(query),
+    );
+  }, [managedUsers, userSearch]);
   const filteredProducts = useMemo(() => {
     const query = search.trim().toLowerCase();
     return (products ?? []).filter((product) =>
@@ -280,6 +304,91 @@ function AdminPage() {
       return items;
     } finally {
       setLoadingProducts(false);
+    }
+  }
+
+  async function refreshUsers() {
+    setLoadingUsers(true);
+    try {
+      const items = await listManagedUsers();
+      setManagedUsers(items);
+      return items;
+    } finally {
+      setLoadingUsers(false);
+    }
+  }
+
+  function beginEditUser(user: ManagedUser) {
+    setEditingUserId(user.id);
+    setEditUserName(user.displayName);
+    setEditUserEmail(user.email);
+    setError("");
+    setMessage("");
+  }
+
+  async function saveManagedUser(e: React.FormEvent) {
+    e.preventDefault();
+    if (!editingUser || editingUser.role === "admin") return;
+    setUserActionId(editingUser.id);
+    setError("");
+    setMessage("");
+    try {
+      await updateManagedUser({
+        data: {
+          userId: editingUser.id,
+          displayName: editUserName,
+          email: editUserEmail,
+        },
+      });
+      await refreshUsers();
+      setEditingUserId(null);
+      setMessage("Les informations de l'utilisateur ont été mises à jour dans MongoDB.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Modification de l'utilisateur impossible.");
+    } finally {
+      setUserActionId(null);
+    }
+  }
+
+  async function toggleManagedUserBlocked(user: ManagedUser) {
+    if (user.role === "admin") return;
+    const nextBlocked = !user.blocked;
+    const action = nextBlocked ? "bloquer" : "débloquer";
+    if (!window.confirm(`Voulez-vous vraiment ${action} le compte de ${user.displayName} ?`)) return;
+    setUserActionId(user.id);
+    setError("");
+    setMessage("");
+    try {
+      await setManagedUserBlocked({ data: { userId: user.id, blocked: nextBlocked } });
+      await refreshUsers();
+      if (editingUserId === user.id) setEditingUserId(null);
+      setMessage(nextBlocked
+        ? "Utilisateur bloqué. Ses sessions actives ont été révoquées."
+        : "Utilisateur débloqué. Il devra se reconnecter.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Modification du statut impossible.");
+    } finally {
+      setUserActionId(null);
+    }
+  }
+
+  async function removeManagedUser(user: ManagedUser) {
+    if (user.role === "admin") return;
+    if (!window.confirm(
+      `Supprimer définitivement le compte de ${user.displayName} ( ${user.email} ) ? Ses sessions, son profil, son panier et sa liste de souhaits seront supprimés. Ses avis seront archivés.`,
+    )) return;
+    setUserActionId(user.id);
+    setError("");
+    setMessage("");
+    try {
+      await deleteManagedUser({ data: { userId: user.id } });
+      await refreshUsers();
+      if (editingUserId === user.id) setEditingUserId(null);
+      setMessage("Le compte utilisateur a été supprimé de MongoDB.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Suppression de l'utilisateur impossible.");
+    } finally {
+      setUserActionId(null);
     }
   }
 
@@ -400,6 +509,21 @@ function AdminPage() {
             </TabButton>
             <TabButton active={activeTab === "search"} onClick={() => { setActiveTab("search"); setError(""); setMessage(""); }}>
               <Search className="size-4" /> Rechercher / supprimer
+            </TabButton>
+            <TabButton
+              active={activeTab === "users"}
+              onClick={() => {
+                setActiveTab("users");
+                setError("");
+                setMessage("");
+                if (managedUsers === null) {
+                  void refreshUsers().catch((err) =>
+                    setError(err instanceof Error ? err.message : "Chargement des utilisateurs impossible."),
+                  );
+                }
+              }}
+            >
+              <Users className="size-4" /> Gestion des utilisateurs
             </TabButton>
           </div>
 
@@ -538,6 +662,166 @@ function AdminPage() {
                       </div>
                     </article>
                   ))}
+                </div>
+              )}
+            </section>
+          )}
+
+          {activeTab === "users" && (
+            <section className="space-y-4">
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+                <div>
+                  <p className="text-xs font-semibold uppercase tracking-widest text-primary">Onglet 04</p>
+                  <h2 className="mt-1 text-2xl">Gestion des utilisateurs</h2>
+                  <p className="mt-1 text-sm text-muted">
+                    Modifiez les informations, bloquez l'accès ou supprimez un compte. Les données sont synchronisées avec MongoDB.
+                  </p>
+                </div>
+                <span className="rounded-full bg-bg px-3 py-1.5 text-sm text-muted">
+                  {managedUsers?.length ?? 0} compte(s)
+                </span>
+              </div>
+
+              <div className="flex flex-col gap-3 sm:flex-row">
+                <label className="relative flex-1">
+                  <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
+                  <input
+                    value={userSearch}
+                    onChange={(e) => setUserSearch(e.target.value)}
+                    placeholder="Rechercher par nom ou adresse e-mail…"
+                    className={`${input} pl-10`}
+                  />
+                </label>
+                <button
+                  type="button"
+                  onClick={() => void refreshUsers().catch((err) => setError(err instanceof Error ? err.message : "Chargement impossible."))}
+                  disabled={loadingUsers}
+                  className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-line bg-surface px-4 text-sm font-medium hover:bg-bg disabled:opacity-60"
+                >
+                  <RefreshCw className={`size-4 ${loadingUsers ? "animate-spin" : ""}`} />
+                  Actualiser
+                </button>
+              </div>
+
+              {editingUser && editingUser.role !== "admin" && (
+                <form onSubmit={saveManagedUser} className="grid gap-4 rounded-xl border border-primary/25 bg-surface p-5 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
+                  <div className="sm:col-span-3">
+                    <h3 className="text-lg font-semibold">Modifier le compte</h3>
+                    <p className="text-sm text-muted">{editingUser.email}</p>
+                  </div>
+                  <Field label="Nom affiché">
+                    <input
+                      required
+                      minLength={2}
+                      maxLength={80}
+                      value={editUserName}
+                      onChange={(e) => setEditUserName(e.target.value)}
+                      className={input}
+                    />
+                  </Field>
+                  <Field label="Adresse e-mail">
+                    <input
+                      required
+                      type="email"
+                      maxLength={254}
+                      value={editUserEmail}
+                      onChange={(e) => setEditUserEmail(e.target.value)}
+                      className={input}
+                    />
+                  </Field>
+                  <div className="flex gap-2 sm:pb-0.5">
+                    <button
+                      type="submit"
+                      disabled={userActionId === editingUser.id}
+                      className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-fg disabled:opacity-60"
+                    >
+                      <Save className="size-4" />
+                      Enregistrer
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setEditingUserId(null)}
+                      className="min-h-11 rounded-lg border border-line px-3 text-sm font-medium hover:bg-bg"
+                    >
+                      Annuler
+                    </button>
+                  </div>
+                  <p className="text-xs text-muted sm:col-span-3">
+                    En cas de changement d'e-mail, l'adresse devra être vérifiée à nouveau.
+                  </p>
+                </form>
+              )}
+
+              {loadingUsers && managedUsers === null ? (
+                <p className="rounded-xl border border-line bg-surface p-6 text-center text-muted">Chargement des utilisateurs…</p>
+              ) : filteredUsers.length === 0 ? (
+                <p className="rounded-xl border border-line bg-surface p-6 text-center text-muted">
+                  {managedUsers?.length ? "Aucun utilisateur ne correspond à cette recherche." : "Aucun compte utilisateur trouvé."}
+                </p>
+              ) : (
+                <div className="grid gap-3 lg:grid-cols-2">
+                  {filteredUsers.map((user) => {
+                    const protectedAdmin = user.role === "admin";
+                    const busy = userActionId === user.id;
+                    return (
+                      <article key={user.id} className="rounded-xl border border-line bg-surface p-4 sm:p-5">
+                        <div className="flex flex-wrap items-start justify-between gap-3">
+                          <div className="min-w-0">
+                            <h3 className="break-words text-lg font-semibold">{user.displayName}</h3>
+                            <p className="break-all text-sm text-muted">{user.email}</p>
+                            <p className="mt-2 text-xs text-muted">
+                              Inscription : {user.createdAt ? new Date(user.createdAt).toLocaleDateString("fr-FR") : "Non renseignée"}
+                              {" · "}
+                              {user.emailVerified ? "E-mail vérifié" : "E-mail non vérifié"}
+                            </p>
+                          </div>
+                          <div className="flex flex-wrap gap-2">
+                            <span className="rounded-full bg-bg px-2.5 py-1 text-xs font-semibold">
+                              {protectedAdmin ? "Administrateur" : "Client"}
+                            </span>
+                            <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${user.blocked ? "bg-danger/10 text-danger" : "bg-primary/10 text-primary"}`}>
+                              {user.blocked ? "Bloqué" : "Actif"}
+                            </span>
+                          </div>
+                        </div>
+
+                        {protectedAdmin ? (
+                          <p className="mt-4 flex items-center gap-2 rounded-lg bg-bg px-3 py-2 text-xs text-muted">
+                            <ShieldCheck className="size-4 shrink-0 text-primary" />
+                            Compte administrateur principal protégé.
+                          </p>
+                        ) : (
+                          <div className="mt-4 flex flex-wrap gap-2 border-t border-line pt-4">
+                            <button
+                              type="button"
+                              disabled={busy || user.blocked}
+                              onClick={() => beginEditUser(user)}
+                              className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-line px-3 text-sm font-medium hover:bg-bg disabled:cursor-not-allowed disabled:opacity-50"
+                            >
+                              <Pencil className="size-4" /> Modifier
+                            </button>
+                            <button
+                              type="button"
+                              disabled={busy}
+                              onClick={() => void toggleManagedUserBlocked(user)}
+                              className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-line px-3 text-sm font-medium hover:bg-bg disabled:opacity-50"
+                            >
+                              <Ban className="size-4" /> {user.blocked ? "Débloquer" : "Bloquer"}
+                            </button>
+                            <button
+                              type="button"
+                              disabled={busy}
+                              onClick={() => void removeManagedUser(user)}
+                              className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-danger/25 px-3 text-sm font-medium text-danger hover:bg-danger/5 disabled:opacity-50"
+                            >
+                              <Trash2 className="size-4" /> Supprimer
+                            </button>
+                            {busy && <span className="self-center text-xs text-muted">Traitement…</span>}
+                          </div>
+                        )}
+                      </article>
+                    );
+                  })}
                 </div>
               )}
             </section>
