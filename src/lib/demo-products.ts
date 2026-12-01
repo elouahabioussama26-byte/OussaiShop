@@ -17,7 +17,6 @@ type CatalogConfig = {
   basePrice: number;
   priceSpread: number;
   names: string[];
-  imageIds: string[];
   descriptions: string[];
 };
 
@@ -45,6 +44,206 @@ function slugify(value: string): string {
     .replace(/^-|-$/g, "");
 }
 
+
+type PhotoGroup =
+  | "sportShoes" | "sportBottles" | "sportBalls" | "sportFitness" | "sportGear" | "sportClothing"
+  | "homeFurniture" | "homeDecor" | "homeKitchen" | "homeTextiles"
+  | "mensClothing" | "mensShoes" | "fashionAccessories"
+  | "techAudio" | "techComputers" | "techPhones" | "techWearables" | "techCameras" | "techSmartHome";
+
+const productPhotos: Record<PhotoGroup, string[]> = {
+  sportShoes: [
+    "1719523677291-a395426c1a87",
+    "1786379582186-83ef57a1c420",
+    "1738958668282-4c7446241e9e",
+    "1676312834443-06c9ec87c8f7",
+    "1542291026-7eec264c27ff",
+    "1606107557195-0e29a4b5b4aa",
+    "1637437757614-6491c8e915b5",
+  ],
+  sportBottles: [
+    "1625708458528-802ec79b1ed8",
+    "1615830477327-2e4ea7353903",
+    "1523362628745-0c100150b504",
+    "1605714312496-01e90cb509cc",
+  ],
+  sportBalls: [
+    "1542652694-40abf526446e",
+    "1614632537190-23e4146777db",
+    "1505666287802-931dc83a0dc3",
+  ],
+  sportFitness: [
+    "1754839004013-0276d56bc0e7",
+    "1758875570600-8daf8d2f05f3",
+    "1562771241-2e852edfce63",
+    "1590239926044-4131f5d0654d",
+  ],
+  sportGear: [
+    "1622560480654-d96214fdc887",
+    "1553062407-98eeb64c6a62",
+    "1676312834443-06c9ec87c8f7",
+  ],
+  sportClothing: [
+    "1761896904104-334cad0f5d3b",
+    "1761896902115-49793a359daf",
+    "1714317437445-785581e4ff7a",
+    "1760013531865-89ff324f83a6",
+  ],
+  homeFurniture: [
+    "1723468351078-2bc2f8fc3a70",
+    "1703962169473-54f6013756fa",
+    "1729603453958-0e7222540051",
+    "1759722669019-04b59f386fa5",
+    "1597696929736-6d13bed8e6a8",
+    "1750306956241-521124641c73",
+    "1682774774505-2496b7107727",
+  ],
+  homeDecor: [
+    "1607200458363-5e0e78254101",
+    "1784901392739-c17de5ebeb59",
+    "1607200711767-5f91ad860ae0",
+    "1580064141068-f42c18d153f5",
+    "1671798747351-db00b633ff96",
+    "1714942179079-4fddb552d41d",
+    "1655151418942-2bf9df1cfdf3",
+    "1753932847231-7949af383b98",
+    "1759847365004-8c17665602a6",
+  ],
+  homeKitchen: [
+    "1760269734155-b6bb8c41dad6",
+    "1793078479552-eb98223c2ad8",
+    "1516646227334-6102731f3c25",
+    "1514942179079-4fddb552d41d",
+    "1759847365004-8c17665602a6",
+  ],
+  homeTextiles: [
+    "1723468351078-2bc2f8fc3a70",
+    "1703962169473-54f6013756fa",
+    "1607200711767-5f91ad860ae0",
+  ],
+  mensClothing: [
+    "1761896904104-334cad0f5d3b",
+    "1761896902115-49793a359daf",
+    "1714317437445-785581e4ff7a",
+    "1760013531865-89ff324f83a6",
+    "1543322748-33df6d3db806",
+    "1635274605638-d44babc08a4f",
+    "1623658580851-3b25bf83b4ea",
+  ],
+  mensShoes: [
+    "1719523677291-a395426c1a87",
+    "1603808033192-082d6919d3e1",
+    "1603808033176-9d134e6f2c74",
+    "1604671801908-6f0c6a092c05",
+    "1582588678413-dbf45f4823e9",
+  ],
+  fashionAccessories: [
+    "1761896904104-334cad0f5d3b",
+    "1761896902115-49793a359daf",
+    "1543322748-33df6d3db806",
+    "1714317437445-785581e4ff7a",
+  ],
+  techAudio: [
+    "1770292170233-5d9e235ec739",
+    "1755182529034-189a6051faae",
+    "1739764575613-ecc078ed173d",
+    "1628202926206-c63a34b1618f",
+    "1564286026068-768c72de7855",
+    "1567928513899-997d98489fbd",
+    "1505740420928-5e560c06d30e",
+    "1599955051125-571f47e04316",
+  ],
+  techComputers: [
+    "1645669141400-4f3f0350585a",
+    "1577375729078-820d5283031c",
+    "1705508216613-be1715a31212",
+    "1712728267659-c68266df4fd0",
+    "1498049794561-7780e7231661",
+    "1517336714731-489689fd1ca8",
+    "1560671582-7668ca55fdc8",
+  ],
+  techPhones: [
+    "1712728267659-c68266df4fd0",
+    "1511707171634-5f897ff02aa9",
+    "1543322748-33df6d3db806",
+    "1585060544812-6b45742d762f",
+  ],
+  techWearables: [
+    "1523275335684-37898b6baf30",
+    "1524805444758-089113d48a6d",
+    "1544117519-31a4b719223d",
+    "1637756856692-9428bed9466c",
+  ],
+  techCameras: [
+    "1516035069371-29a1b244cc32",
+    "1510127034890-1e5899e485ef",
+    "1473968512647-3e447244af8f",
+    "1599664223843-3e5a00ca76fd",
+  ],
+  techSmartHome: [
+    "1712728267659-c68266df4fd0",
+    "1498049794561-7780e7231661",
+    "1517336714731-489689fd1ca8",
+  ],
+};
+
+function stablePhotoIndex(value: string, length: number): number {
+  let hash = 2166136261;
+  for (const character of slugify(value)) {
+    hash ^= character.charCodeAt(0);
+    hash = Math.imul(hash, 16777619);
+  }
+  return (hash >>> 0) % length;
+}
+
+function getPhotoGroup(category: DemoProduct["category"], name: string): PhotoGroup {
+  const normalized = slugify(name);
+
+  if (/halter|kettlebell|poids|dumbbell/.test(normalized)) return "sportFitness";
+
+  if (category === "Sport") {
+    if (/chauss|sneaker|run-aero/.test(normalized)) return "sportShoes";
+    if (/gourde|bidon/.test(normalized)) return "sportBottles";
+    if (/ballon/.test(normalized)) return "sportBalls";
+    if (/sac|casque-velo|batons/.test(normalized)) return "sportGear";
+    if (/kettlebell|halter|halt|corde|bande|tapis|rouleau|genou|barre|step|disque|poids|roue|boxe/.test(normalized)) return "sportFitness";
+    if (/short|t-shirt|pantalon|veste|maillot|coupe-vent/.test(normalized)) return "sportClothing";
+    return "sportGear";
+  }
+
+  if (category === "Maison") {
+    if (/mug|cafe|cafet|theiere|planche|ustensile|poele|huile|conservation|couteaux|cuisine/.test(normalized)) return "homeKitchen";
+    if (/canape|fauteuil|chaise|table|bureau|etagere|bibliotheque|porte-manteau|miroir-mural/.test(normalized)) return "homeFurniture";
+    if (/coussin|plaid|housse|rideau|serviette|peignoir|drap|couette|oreiller|linge|tapis/.test(normalized)) return "homeTextiles";
+    return "homeDecor";
+  }
+
+  if (category === "Mode") {
+    if (/derby|baskets|sneakers|chaussures|bottines|mocassins/.test(normalized)) return "mensShoes";
+    if (/montre|bracelet|collier|boucles|lunettes|ceinture|portefeuille|sac|pochette|cravate|gants|bonnet|casquette|echarpe|parapluie|chaussettes/.test(normalized)) return "fashionAccessories";
+    return "mensClothing";
+  }
+
+  if (/ecouteurs|casque|enceinte|audio|son|radio|micro/.test(normalized)) return "techAudio";
+  if (/montre|bracelet-fitness/.test(normalized)) return "techWearables";
+  if (/camera|appareil-photo|objectif|trepied|drone|dashcam|action/.test(normalized)) return "techCameras";
+  if (/smartphone|telephone|tablette|liseuse|gps/.test(normalized)) return "techPhones";
+  if (/ampoule|prise|robot|routeur|repeteur/.test(normalized)) return "techSmartHome";
+  if (/clavier|souris|ecran|webcam|ordinateur|support-ordinateur|usb|ssd|cle-usb|station|projecteur|tv-box|imprimante|manette|tapis-souris/.test(normalized)) return "techComputers";
+  return "techComputers";
+}
+
+function productImage(category: DemoProduct["category"], name: string): DemoProduct["image"] {
+  const group = getPhotoGroup(category, name);
+  const photoIds = productPhotos[group];
+  const photoId = photoIds[stablePhotoIndex(name, photoIds.length)];
+  return {
+    url: `https://images.unsplash.com/photo-${photoId}?auto=format&fit=crop&w=1000&q=82`,
+    alt: `Visuel illustratif du produit ${name}, photographie de produit sans modèle humain`,
+  };
+}
+
+
 const catalogs: CatalogConfig[] = [
   {
     category: "Sport",
@@ -68,11 +267,6 @@ const catalogs: CatalogConfig[] = [
       "Sac Hydratation 5 L", "Serviette Microfibre", "Raquette Padel",
       "Ballon Basketball Pro", "Ballon Volley", "Gants Boxe", "Pattes d'Ours Boxe",
       "Cônes d'Entraînement", "Gilet Réfléchissant",
-    ],
-    // Product-only photographs: sports shoes and equipment, no people/models.
-    imageIds: [
-      "1676312834443-06c9ec87c8f7",
-      "1542291026-7eec264c27ff",
     ],
     descriptions: [
       "Un équipement polyvalent pensé pour les entraînements réguliers et les sorties actives.",
@@ -106,11 +300,6 @@ const catalogs: CatalogConfig[] = [
       "Bouteille à Huile", "Boîtes de Conservation", "Organiseur de Tiroir",
       "Coffret Couteaux Cuisine", "Cafetière Espresso",
     ],
-    // Product-only home décor and furniture photographs.
-    imageIds: [
-      "1759722669019-04b59f386fa5",
-      "1597696929736-6d13bed8e6a8",
-    ],
     descriptions: [
       "Une pièce facile à intégrer dans votre intérieur, avec des lignes sobres et intemporelles.",
       "Un essentiel de la maison qui associe fonctionnalité, confort et finition soignée.",
@@ -139,13 +328,6 @@ const catalogs: CatalogConfig[] = [
       "Lunettes Soleil", "Montre Minimal", "Bracelet Acier", "Collier Fin",
       "Boucles d'Oreilles", "Pochette Soirée", "Cravate Soie", "Gants Cuir",
       "Parapluie Compact",
-    ],
-    // Men's accessories and folded clothing, photographed flat-lay with no model.
-    imageIds: [
-      "1761896902115-49793a359daf",
-      "1786280870376-888fa1b03bba",
-      "1714317437445-785581e4ff7a",
-      "1760013531865-89ff324f83a6",
     ],
     descriptions: [
       "Une pièce facile à porter, pensée pour composer des tenues confortables au quotidien.",
@@ -177,12 +359,6 @@ const catalogs: CatalogConfig[] = [
       "Caméra Action", "Dashcam Auto", "Chargeur Sans Fil",
       "Support Téléphone Voiture", "GPS Vélo", "Imprimante Compacte",
     ],
-    // Stand-alone electronic devices and accessories, no people.
-    imageIds: [
-      "1498049794561-7780e7231661",
-      "1505740420928-5e560c06d30e",
-      "1517336714731-489689fd1ca8",
-    ],
     descriptions: [
       "Un accessoire connecté conçu pour simplifier vos usages numériques au quotidien.",
       "Un appareil pratique qui associe fonctionnalités utiles et prise en main intuitive.",
@@ -207,7 +383,7 @@ export const demoProducts: DemoProduct[] = catalogs.flatMap((catalog) => {
     const seedKey =
       legacySeedKeys[name] ??
       `demo-${slugify(catalog.category)}-${String(index + 1).padStart(3, "0")}-${slugify(name)}`;
-    const imageId = catalog.imageIds[index % catalog.imageIds.length];
+    const image = productImage(catalog.category, name);
 
     return {
       seedKey,
@@ -218,10 +394,7 @@ export const demoProducts: DemoProduct[] = catalogs.flatMap((catalog) => {
       description: catalog.descriptions[index % catalog.descriptions.length],
       hue: hueCycle[index % hueCycle.length],
       stock: 8 + ((index * 7 + 3) % 53),
-      image: {
-        url: `https://images.unsplash.com/photo-${imageId}?auto=format&fit=crop&w=1000&q=82`,
-        alt: `Photo produit de ${name}, présenté seul sans modèle humain`,
-      },
+      image,
     };
   });
 });
