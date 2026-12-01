@@ -48,6 +48,7 @@ function Register() {
           <ArrowLeft className="size-4" />
           Retour à l'accueil
         </Link>
+
         <section className="rounded-xl border border-line bg-surface p-6 shadow-sm sm:p-8">
           <div className="mb-5 flex justify-center">
             <img
@@ -56,11 +57,12 @@ function Register() {
               className="h-auto w-56 max-w-full object-contain"
             />
           </div>
+
           <h1 className="text-3xl">Créer un compte</h1>
-        {!authEnabled ? (
-          <p className="mt-6 text-sm text-muted">L'inscription est désactivée.</p>
-        ) : (
-          <>
+
+          {!authEnabled ? (
+            <p className="mt-6 text-sm text-muted">L'inscription est désactivée.</p>
+          ) : (
             <form onSubmit={onSubmit} className="mt-6 space-y-3">
               <label className="block text-sm">
                 Nom
@@ -103,14 +105,14 @@ function Register() {
                 {pending ? "Création…" : "S'inscrire"}
               </button>
             </form>
-          </>
-        )}
-        <p className="mt-5 text-sm text-muted">
-          Déjà inscrit ?{" "}
-          <Link to="/login" className="text-primary underline">
-            Se connecter
-          </Link>
-        </p>
+          )}
+
+          <p className="mt-5 text-sm text-muted">
+            Déjà inscrit?{" "}
+            <Link to="/login" className="text-primary underline">
+              Se connecter
+            </Link>
+          </p>
         </section>
       </div>
     </main>
