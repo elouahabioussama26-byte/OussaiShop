@@ -20,6 +20,27 @@ export const authMiddleware = createMiddleware({ type: "function" })
     const userId =
       sessionUser?.id ?? (await requireUserId(context.bearerToken));
 
+    // Enforce administrator blocks on every authenticated shop server function.
+    // The flag lives on the existing Better Auth "user" document; no new
+    // collection or database migration is required.
+    const { getMongoDb } = await import("../mongodb.server");
+    const { ObjectId } = await import("mongodb");
+    const db = await getMongoDb();
+    const userMatches: Array<Record<string, unknown>> = [
+      { id: userId },
+      { _id: userId },
+    ];
+    if (ObjectId.isValid(userId)) {
+      userMatches.push({ _id: new ObjectId(userId) });
+    }
+    const authUser = await db.collection("user").findOne(
+      { $or: userMatches },
+      { projection: { banned: 1 } },
+    );
+    if (authUser?.banned === true) {
+      throw new Error("Votre compte est bloqué. Contactez l'administrateur.");
+    }
+
     return next({
       context: {
         userId,
