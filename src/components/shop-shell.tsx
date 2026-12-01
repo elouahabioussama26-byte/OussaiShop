@@ -1,7 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { Heart, ShoppingBag } from "lucide-react";
 import { useEffect, useState } from "react";
-import { RedirectToSignIn, UserButton } from "@/lib/auth/gates";
+import { UserButton } from "@/lib/auth/gates";
 import { useCurrentUserState } from "@/lib/auth/use-current-user";
 import { ensureProfile, getProfile, type Profile } from "@/lib/shop.functions";
 
@@ -82,9 +82,6 @@ export function ShopShell({
     return (
       <div className="min-h-screen bg-bg">
         <PublicBrandBar />
-        <div className="mx-auto max-w-6xl px-4 py-8">
-          <RedirectToSignIn />
-        </div>
       </div>
     );
   }
