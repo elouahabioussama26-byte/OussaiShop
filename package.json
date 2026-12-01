@@ -20,6 +20,7 @@
     "lint": "eslint .",
     "format": "prettier --write .",
     "events:dispatch": "node scripts/dispatch-nifi-events.mjs",
+    "recommendations:publish": "node scripts/publish-recommendations.mjs",
     "admin:seed": "node scripts/seed-admin.mjs",
     "seed:demo": "node --experimental-strip-types scripts/seed-demo-data.mjs",
     "products:refresh-images": "node --experimental-strip-types scripts/refresh-product-images.mjs"
