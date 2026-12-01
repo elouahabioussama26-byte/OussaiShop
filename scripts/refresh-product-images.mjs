@@ -45,14 +45,13 @@ async function main() {
       return;
     }
 
-    const updatedAt = new Date();
     const operations = demoProducts.map((product) => ({
       updateOne: {
         filter: { seedKey: product.seedKey },
         update: {
           $set: {
-            image: product.image,
-            updatedAt,
+            "image.url": product.image.url,
+            "image.alt": product.image.alt,
           },
         },
       },
