@@ -86,8 +86,8 @@ export const listManagedUsers = createServerFn({ method: "GET" })
       db.collection<ProfileDoc>("profiles").find({}).toArray(),
     ]);
 
-    const profileById = new Map(
-      profiles.map((profile) => [profile.userId || profile._id, profile]),
+    const profileById = new Map<string, ProfileDoc>(
+      profiles.map((profile) => [profile.userId || profile._id, profile] as const),
     );
 
     return users.flatMap((user) => {
