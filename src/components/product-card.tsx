@@ -6,23 +6,49 @@ import type { ProductCard } from "@/lib/shop.functions";
 
 export function ProductTile({
   product,
+  visualRank = null,
   busy,
   onWish,
   onCart,
 }: {
   product: ProductCard;
+  visualRank?: 0 | 1 | 2 | null;
   busy?: boolean;
   onWish: (id: string) => void;
   onCart: (id: string, qty: number) => void;
 }) {
+  const visualClass =
+    visualRank === 0
+      ? "shop-product-card--lead"
+      : visualRank === 1 || visualRank === 2
+        ? "shop-product-card--support"
+        : "";
+
   return (
-    <article className="flex flex-col overflow-hidden rounded-lg border border-line bg-surface shadow-[0_1px_0_rgba(28,25,23,0.04)]">
-      <Link to="/product/$id" params={{ id: String(product.id) }} className="block">
-        <ProductImage imageUrl={product.imageUrl} imageAlt={product.imageAlt} productId={product.id} hasUploadedImage={product.hasUploadedImage} hue={product.hue} category={product.category} name={product.name} />
+    <article className={`shop-product-card ${visualClass} flex flex-col overflow-hidden border border-line bg-surface`}>
+      <Link
+        to="/product/$id"
+        params={{ id: String(product.id) }}
+        className="shop-product-image-link block"
+      >
+        <ProductImage
+          imageUrl={product.imageUrl}
+          imageAlt={product.imageAlt}
+          productId={product.id}
+          hasUploadedImage={product.hasUploadedImage}
+          hue={product.hue}
+          category={product.category}
+          name={product.name}
+          large={visualRank === 0}
+        />
       </Link>
-      <div className="flex flex-1 flex-col gap-2 p-3">
+      <div className="shop-product-details flex flex-1 flex-col gap-2 p-3">
         <p className="text-xs uppercase tracking-wide text-muted">{product.brand}</p>
-        <Link to="/product/$id" params={{ id: String(product.id) }} className="font-medium leading-snug hover:text-primary">
+        <Link
+          to="/product/$id"
+          params={{ id: String(product.id) }}
+          className="shop-product-name font-medium leading-snug hover:text-primary"
+        >
           {product.name}
         </Link>
         <div className="flex items-center gap-1 text-sm text-star">
