@@ -49,7 +49,7 @@ export function ShopShell({
           >
             <span className="grid size-9 shrink-0 place-items-center overflow-hidden rounded-lg bg-primary-fg p-0.5 shadow-sm">
               <img
-                src="/oussai-cart-logo.svg"
+                src="/oussai-shop-mark.svg"
                 alt=""
                 aria-hidden="true"
                 className="size-full object-contain"
