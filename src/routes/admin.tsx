@@ -500,7 +500,7 @@ function AdminPage() {
 
       {allowed && (
         <div className="space-y-5">
-          <div role="tablist" aria-label="Gestion des produits" className="flex flex-wrap gap-2 border-b border-line pb-3">
+          <div role="tablist" aria-label="Gestion du catalogue et des utilisateurs" className="flex flex-wrap gap-2 border-b border-line pb-3">
             <TabButton active={activeTab === "add"} onClick={() => { setActiveTab("add"); setError(""); setMessage(""); }}>
               <Plus className="size-4" /> Ajouter un produit
             </TabButton>
@@ -794,7 +794,7 @@ function AdminPage() {
                           <div className="mt-4 flex flex-wrap gap-2 border-t border-line pt-4">
                             <button
                               type="button"
-                              disabled={busy || user.blocked}
+                              disabled={busy}
                               onClick={() => beginEditUser(user)}
                               className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-line px-3 text-sm font-medium hover:bg-bg disabled:cursor-not-allowed disabled:opacity-50"
                             >
