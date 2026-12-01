@@ -59,11 +59,13 @@ const productPhotos: Record<PhotoGroup, string[]> = {
     "1676312834443-06c9ec87c8f7",
     "1542291026-7eec264c27ff",
     "1606107557195-0e29a4b5b4aa",
+    "1637437757614-6491c8e915b5",
   ],
   sportBottles: [
     "1625708458528-802ec79b1ed8",
     "1615830477327-2e4ea7353903",
     "1523362628745-0c100150b504",
+    "1605714312496-01e90cb509cc",
   ],
   sportBalls: [
     "1542652694-40abf526446e",
@@ -74,6 +76,7 @@ const productPhotos: Record<PhotoGroup, string[]> = {
     "1754839004013-0276d56bc0e7",
     "1758875570600-8daf8d2f05f3",
     "1562771241-2e852edfce63",
+    "1590239926044-4131f5d0654d",
   ],
   sportGear: [
     "1622560480654-d96214fdc887",
@@ -92,6 +95,8 @@ const productPhotos: Record<PhotoGroup, string[]> = {
     "1729603453958-0e7222540051",
     "1759722669019-04b59f386fa5",
     "1597696929736-6d13bed8e6a8",
+    "1750306956241-521124641c73",
+    "1682774774505-2496b7107727",
   ],
   homeDecor: [
     "1607200458363-5e0e78254101",
@@ -102,12 +107,14 @@ const productPhotos: Record<PhotoGroup, string[]> = {
     "1714942179079-4fddb552d41d",
     "1655151418942-2bf9df1cfdf3",
     "1753932847231-7949af383b98",
+    "1759847365004-8c17665602a6",
   ],
   homeKitchen: [
     "1760269734155-b6bb8c41dad6",
     "1793078479552-eb98223c2ad8",
     "1516646227334-6102731f3c25",
     "1514942179079-4fddb552d41d",
+    "1759847365004-8c17665602a6",
   ],
   homeTextiles: [
     "1723468351078-2bc2f8fc3a70",
@@ -120,6 +127,8 @@ const productPhotos: Record<PhotoGroup, string[]> = {
     "1714317437445-785581e4ff7a",
     "1760013531865-89ff324f83a6",
     "1543322748-33df6d3db806",
+    "1635274605638-d44babc08a4f",
+    "1623658580851-3b25bf83b4ea",
   ],
   mensShoes: [
     "1719523677291-a395426c1a87",
@@ -142,6 +151,7 @@ const productPhotos: Record<PhotoGroup, string[]> = {
     "1564286026068-768c72de7855",
     "1567928513899-997d98489fbd",
     "1505740420928-5e560c06d30e",
+    "1599955051125-571f47e04316",
   ],
   techComputers: [
     "1645669141400-4f3f0350585a",
@@ -150,21 +160,25 @@ const productPhotos: Record<PhotoGroup, string[]> = {
     "1712728267659-c68266df4fd0",
     "1498049794561-7780e7231661",
     "1517336714731-489689fd1ca8",
+    "1560671582-7668ca55fdc8",
   ],
   techPhones: [
     "1712728267659-c68266df4fd0",
     "1511707171634-5f897ff02aa9",
     "1543322748-33df6d3db806",
+    "1585060544812-6b45742d762f",
   ],
   techWearables: [
     "1523275335684-37898b6baf30",
     "1524805444758-089113d48a6d",
     "1544117519-31a4b719223d",
+    "1637756856692-9428bed9466c",
   ],
   techCameras: [
     "1516035069371-29a1b244cc32",
     "1510127034890-1e5899e485ef",
     "1473968512647-3e447244af8f",
+    "1599664223843-3e5a00ca76fd",
   ],
   techSmartHome: [
     "1712728267659-c68266df4fd0",
@@ -184,6 +198,8 @@ function stablePhotoIndex(value: string, length: number): number {
 
 function getPhotoGroup(category: DemoProduct["category"], name: string): PhotoGroup {
   const normalized = slugify(name);
+
+  if (/halter|kettlebell|poids|dumbbell/.test(normalized)) return "sportFitness";
 
   if (category === "Sport") {
     if (/chauss|sneaker|run-aero/.test(normalized)) return "sportShoes";
