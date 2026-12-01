@@ -77,6 +77,10 @@ async function prepareShopCollections(db: Db): Promise<void> {
       { "nifi.status": 1, "projection.status": 1, event_timestamp: 1 },
       { name: "interaction_nifi_outbox_idx" },
     ),
+    db.collection("user_recommendations").createIndex(
+      { userId: 1, runDate: 1 },
+      { name: "user_recommendations_user_run_unique", unique: true },
+    ),
   ]);
 
   const products = db.collection("products");
